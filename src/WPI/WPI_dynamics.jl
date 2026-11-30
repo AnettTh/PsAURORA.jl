@@ -190,7 +190,7 @@ function particle_transit(
         α = [pitch_angle(particle.α_eq, particle.B_eq, B) for B in fieldline.Bs[i_particle]]
         # Check if the particle have mirrored, then return nothing
         any(isnothing, α) && return get_footpoint ?
-            (time=nothing, footpoint=nothing) : nothing
+            (time=nothing, footpoint=nothing, α_footpoint=nothing) : nothing
 
         v_par = [particle.v0_mag * cos(a) for a in α]
     else
@@ -200,8 +200,12 @@ function particle_transit(
     # Using the trapezoid method to integrate
     inverse_v = 1 ./ v_par
     t_e = sum(0.5 .* (inverse_v[1:end-1] .+ inverse_v[2:end]) .* abs.(diff(s_particle)))
+    α_fp = field_dependent ?
+        pitch_angle(particle.α_eq, particle.B_eq, fieldline.Bs[i_end]) :
+        nothing
+
     return get_footpoint ?
-        (time=t_e, footpoint=(position_fp.x, position_fp.y, position_fp.z)) :
+        (time=t_e, footpoint=(position_fp.x, position_fp.y, position_fp.z), α_footpoint=α_fp) :
         t_e
 end
 
