@@ -142,7 +142,7 @@ with or without relativistic corrections.
 """
 function velocity_from_kinetic_energy(
     E_eV,
-    m;
+    m;  # TODO: Change m to a kwarg with mₑ as default
     relativistic::Bool=true,
     return_gamma::Bool=false,
     )
