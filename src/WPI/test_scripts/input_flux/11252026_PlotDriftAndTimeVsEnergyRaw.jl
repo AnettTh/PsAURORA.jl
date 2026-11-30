@@ -4,22 +4,25 @@ using Dates
 using CairoMakie
 
 ##
-@load "src/WPI/data/11-25-2026/energy-time-position.jld2"
+#@load "src/WPI/data/11-25-2026/energy-time-position.jld2"
+@load "src/WPI/data/11-26-2026/energy-time-position.jld2"
 
-# Make E with the same shape as dx
-E = collect(E_grid)
-E_all = repeat(E, 1, size(dx_km, 2), size(dx_km, 3), size(dx_km, 4))
-dx_all = fp_enu[1, :, :, :, :]
 
-# Flatten and keep precipitated cases only
-precipitated = findall(isfinite, vec(east))
-dx = vec(dx_all)[precipitated]
-E = vec(E_all)[precipitated]
+## Footpoint east offset, shape [E, μ, ω, Ψ₀], in m
+dx_all  = fp_enu[1, :, :, :, :]
+E_grid_ = collect(E_grid)                                    # [eV]
 
-# Filter and shift from time-of-flight to time-of-arrival-after-first-arrival
-tof = vec(TOF)[precipitated]
-t = tof .- minimum(tof)
+# Energy with the same shape as dx_all
+E_all = repeat(E_grid_, 1, size(dx_all, 2), size(dx_all, 3), size(dx_all, 4))
 
+# Precipitated runs only: finite footpoint and a real arrival time (0.0 = bounced, NaN = no resonance)
+valid = @. isfinite(dx_all) & isfinite(TOF) & (TOF > 0)
+
+# Flat vectors from the same mask, so entry i belongs to the same run
+dx  = dx_all[valid]
+E   = E_all[valid]
+tof = TOF[valid]
+t   = tof .- minimum(tof)
 ##
 fig = Figure(size=(800, 400))
 
@@ -38,4 +41,4 @@ ylims!(ax1, 7, 40)
 xlims!(ax1, 0, maximum(dx ./ 1e3))
 xlims!(ax2, 0, maximum(t))
 
-#save("src/WPI/test_scripts/input_flux/figures/11262026_DriftAndTimeVsEnergy.png", fig)
+save("src/WPI/test_scripts/input_flux/figures/11302026_DriftAndTimeVsEnergy.png", fig)

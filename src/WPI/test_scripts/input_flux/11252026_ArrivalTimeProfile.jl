@@ -5,7 +5,8 @@ using Statistics
 using LinearAlgebra
 
 ## Load and select the pitch angle
-data = load("src/WPI/data/11-25-2026/energy-time-position.jld2")
+#data = load("src/WPI/data/11-25-2026/energy-time-position.jld2")
+data = load("src/WPI/data/11-26-2026/energy-time-position.jld2")
 
 ## Get the data and reshape it
 iα = 3
@@ -101,4 +102,4 @@ linkxaxes!(ax1, ax2, ax3)
 hidexdecorations!(ax1, grid = false)
 hidexdecorations!(ax2, grid = false)
 
-save("src/WPI/test_scripts/input_flux/figures/11262026_OnsetCurveHistogram.png", fig)
+save("src/WPI/test_scripts/input_flux/figures/11302026_OnsetCurveHistogram.png", fig)

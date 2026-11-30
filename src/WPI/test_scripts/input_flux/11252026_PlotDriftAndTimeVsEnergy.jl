@@ -5,7 +5,9 @@ using Statistics
 using LinearAlgebra
 
 ## Load and select the pitch angle
-data = load("src/WPI/data/11-25-2026/energy-time-position.jld2")
+#data = load("src/WPI/data/11-25-2026/energy-time-position.jld2")
+data = load("src/WPI/data/11-26-2026/energy-time-position.jld2")
+
 
 ## Get the data and reshape it
 iα = 3
@@ -92,4 +94,7 @@ ylims!(ax1, 7, 40)
 xlims!(ax1, 0, maximum(dx))
 xlims!(ax2, 0, maximum(t))
 
-#save("src/WPI/test_scripts/input_flux/figures/11262026_DriftAndTimeVsEnergy.png", fig)
+##
+save("src/WPI/test_scripts/input_flux/figures/11302026_DriftAndTimeVsEnergy_tmin.png", fig)
+save("src/WPI/test_scripts/input_flux/figures/11302026_DriftAndTimeVsEnergy_tq01.png", fig)
+save("src/WPI/test_scripts/input_flux/figures/11302026_DriftAndTimeVsEnergy_tq05.png", fig)
