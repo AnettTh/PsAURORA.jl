@@ -92,8 +92,8 @@ lines!(ax, [NaN], [NaN]; color=:black, linestyle=:dash,   label="field-independe
 Legend(fig[1,2], ax)
 
 ##
-if typeof(magnetic_field) == DipoleMagneticField
-    save("src/WPI/test_scripts/field_independent_model/figures/11132026_Dipole_SeveralEnergies_α$(α0).png", fig)
-else
-    save("src/WPI/test_scripts/field_independent_model/figures/11132026_Tsyganenko_SeveralEnergies_α$(α0).png", fig)
-end
+#if typeof(magnetic_field) == DipoleMagneticField
+#    save("src/WPI/test_scripts/field_independent_model/figures/11132026_Dipole_SeveralEnergies_α$(α0).png", fig)
+#else
+#    save("src/WPI/test_scripts/field_independent_model/figures/11132026_Tsyganenko_SeveralEnergies_α$(α0).png", fig)
+#end
