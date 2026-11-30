@@ -43,6 +43,9 @@ sim = AuroraSimulation(model, flux, output; mode)
 ## Run this to get flame-graph!
 initialize!(model)
 
+## Plot the input
+fig = plot_input(sim)
+
 ##
 t = 0:0.05:1
 _ = compute_flux(flux, model, t)
