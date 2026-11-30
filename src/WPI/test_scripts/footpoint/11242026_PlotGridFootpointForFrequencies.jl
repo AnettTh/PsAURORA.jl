@@ -49,4 +49,4 @@ Label(fig[0, 1:n_cols + 1], "Footpoints relative to $(params.station) at $(param
     fontsize=16, font=:bold, tellwidth=false)
 
 
-save("src/WPI/test_scripts/footpoint/figures/11242026_FrequencyAndFP.png", fig)
+#save("src/WPI/test_scripts/footpoint/figures/11242026_FrequencyAndFP.png", fig)
