@@ -100,4 +100,4 @@ ylims!(panel_axes[2, 1], -0.2, 0.8)
 rowgap!(fig.layout, 10)
 colgap!(fig.layout, 30)
 
-save("src/WPI/test_scripts/energy/figures/11262026_EnergyEvolution.png", fig)
+#save("src/WPI/test_scripts/energy/figures/11262026_EnergyEvolution.png", fig)
