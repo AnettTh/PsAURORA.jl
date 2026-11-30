@@ -106,6 +106,8 @@ include("input/spectra.jl")
 include("input/modulations.jl")
 include("input/input_flux.jl")
 export AbstractSpectrum, FlatSpectrum, GaussianSpectrum, MaxwellianSpectrum, FileSpectrum
+include("input/make_input_flux.jl")
+export polynomial_fit, load_drift_and_onset, number_flux, build_input_flux
 
 export SubtractedBiMaxwellianSpectrum
 
