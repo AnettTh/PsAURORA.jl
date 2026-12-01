@@ -28,7 +28,7 @@ iri_file = find_iri_file(
 model = AuroraModel(altitude_lims, θ_lims, E_max, msis_file, iri_file, B_angle_to_zenith)
 
 ## Define where to save the results
-output = AuroraOutputManager("data/WPI_test"; overwrite=false)
+output = AuroraOutputManager("data/WPI_test2"; overwrite=false)
 
 ## Define input flux
 spectrum = TableSpectrum(S)
@@ -47,3 +47,16 @@ sim = AuroraSimulation(model, flux, output; mode)
 
 ##
 initialize!(model)
+length(model.scattering.Ω_beam) == 6 || error("Ω_beam is not filled after initialize!")
+##
+run!(sim)
+
+## Plot the input
+fig = plot_input(sim)
+save("src/input/test_scripts/input_flux/figures/12012026_TestFlux.png", fig)
+
+## Run the analysis
+make_Ie_top_file(sim)
+make_volume_excitation_file(sim)
+make_current_file(sim)
+make_column_excitation_file(sim)
