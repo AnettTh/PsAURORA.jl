@@ -49,6 +49,11 @@ function InputFlux(spectrum::AbstractSpectrum, modulation::AbstractModulation;
               "The file already contains the complete flux. " *
               "Use ConstantModulation() (the default).")
     end
+    # Does not allow for modulation with table spectrum, as this already contains it
+    if spectrum isa TableSpectrum && !(modulation isa ConstantModulation)
+        error("TableSpectrum already contains the time dependence. " *
+              "Use ConstantModulation() (the default).")
+    end
 
     if !(propagation in (:simple, :fieldline))
         error(
@@ -343,14 +348,6 @@ function compute_flux(flux::InputFlux{<:AbstractSpectrum}, model::AuroraModel, t
 
     return Ie_top
 end
-
-
-
-
-
-
-
-
 
 
 """
