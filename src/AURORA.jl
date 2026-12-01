@@ -106,20 +106,23 @@ include("input/spectra.jl")
 include("input/modulations.jl")
 include("input/input_flux.jl")
 export AbstractSpectrum, FlatSpectrum, GaussianSpectrum, MaxwellianSpectrum, FileSpectrum
-include("input/make_input_flux.jl")
-export polynomial_fit, load_drift_and_onset, number_flux, build_input_flux
-
-export SubtractedBiMaxwellianSpectrum
-
-include("input/Liu2018_distribution.jl")
-export subtracted_bimaxwellian, distribution_weight
-
-
 export AbstractModulation, ConstantModulation, SinusoidalFlickering, SquareFlickering, SmoothOnset
 export InputFlux, evaluate_spectrum, apply_modulation, compute_flux
 export Ie_top_from_file
 
+include("input/make_input_flux_table.jl")
+export InputFluxTable, polynomial_fit, load_drift_and_onset, number_flux, build_input_flux
+export global_time_reference, find_dx_window_index, find_pitch_angle_index, load_input_flux
+export flux_at_dx_α, save_input_flux
 
+include("input/make_flux_slice.jl")
+export FluxSlice, flux_at_E_t
+
+include("input/make_table_spectrum.jl")
+export TableSpectrum
+
+include("input/make_subtracted_bimaxwellian.jl")
+export subtracted_bimaxwellian, distribution_weight
 
 include("solvers/transport_matrices.jl")
 include("solvers/matrix_building.jl")
