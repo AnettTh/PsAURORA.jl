@@ -26,6 +26,7 @@ struct InputFluxTable
     I::Array{Float64, 4}
     dx_E::Matrix{Float64}       # [E, μ]
     t0_E::Matrix{Float64}       # [E, μ]
+    params::NamedTuple
 end
 
 # Makes drift and onset curves for the simulation data using method of least squares
@@ -149,6 +150,7 @@ function build_input_flux(
     # Use one common reference time for the entire distribution
     t_ref = global_time_reference(data)
 
+    # TODO: Get this also from the data?
     # Get the centers of the energy bins
     E_keV_edges = collect(range(E_grid[1], E_grid[end]; length=n_E+1)) ./ 1e3
     E_centers_keV = (0.5 .* (E_keV_edges[1:end-1] .+ E_keV_edges[2:end]))
@@ -230,7 +232,8 @@ function build_input_flux(
         collect(α_deg_grid),
         I,
         dx_E,
-        t0_E
+        t0_E,
+        data["params"],
     )
 end
 
@@ -263,6 +266,7 @@ function load_input_flux(file)
         d["I"],
         d["dx_E"],
         d["t0_E"],
+        d["params"],
     )
 end
 
