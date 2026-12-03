@@ -1,19 +1,25 @@
 using AURORA
 using CairoMakie
 using Dates
+using JLD2
 
-## Get the precomputed table-file for input
+## Where the simulation lies
 simulation_filename = "src/WPI/data/11-26-2026/energy-time-position.jld2"
-table_file = "src/input/data/test_flux.jld2"
-result_folder = "data/12022026"                  # parent folder, one sub-folder per window
-figure_folder = "src/input/test_scripts/full_run/figures/12022026"
+
+# Parent folder for the result, one folder per window
+result_folder = "data/12032026"
 mkpath(result_folder)
+
+# Where to put the figures
+figure_folder = "src/input/test_scripts/full_run/figures/12032026"
 mkpath(figure_folder)
+
 
 ## Define time and position of the simulation
 station = :sodankyla
 ref = LTPReference(station)
 t = DateTime("2020-12-21T02:00:00")
+
 
 ## Get magnetic field and fieldline
 magnetic_field = TsyganenkoMagneticField(t; pdyn=2.0, dst=-28.0, byimf=0.0, bzimf=2.0)
@@ -23,7 +29,7 @@ fieldline = StationFieldLine(magnetic_field, ref, t)
 density_model = DentonDensity(fieldline)
 p_distribution = (
     N=electron_density(density_model, fieldline.position_eq),
-    T_parallel=20e3,
+    T_parallel=10e3,    # ONLY CHANGE MADE FROM PREVIOUS RUN
     A=0.0,
     Δ=0.0,
     r=2.0,

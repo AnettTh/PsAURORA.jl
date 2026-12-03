@@ -1,12 +1,15 @@
 using AURORA
 using CairoMakie
 using NCDatasets
+using Dates
 
 ## The runs to show: one row each
 runs = [
-    (folder="data/12022026/window1_dx0.38_a1.5", dx=0.38, α=1.5),
-    (folder="data/12022026/window2_dx0.8_a1.5",  dx=0.8,  α=1.5),
+    (folder="data/12032026/window1_dx0.38_a1.5", dx=0.38, α=1.5),
+    (folder="data/12032026/window2_dx0.8_a1.5",  dx=0.8,  α=1.5),
     (folder="data/12022026/window3_dx1.22_a1.5", dx=1.22, α=1.5),
+    #(folder="data/12022026/window4_dx1.64_a1.5", dx=1.64, α=1.5),
+    #(folder="data/12022026/window5_dx2.06_a1.5", dx=2.06, α=1.5)
 ]
 t = DateTime("2020-12-21T02:00:00")
 beams = 1
@@ -20,6 +23,9 @@ axes_col = Axis[]
 axes_in  = Axis[]
 hms_vol  = []
 hms_in   = []
+
+# Looks pretty for the input flux
+colorrange_in=(3e12, 2e13)
 
 ## Build one row per run
 for (r, run) in enumerate(runs)
@@ -56,7 +62,14 @@ for (r, run) in enumerate(runs)
         title  = is_top ? "Input flux" : "",
         ytickformat = values -> [string(round(v / 1e3, digits=1)) for v in values],
     )
-    hm3 = plot_input!(ax3, Ie_top; beams=beams, lowclip=:black)
+    hm3 = plot_input!(
+        ax3,
+        Ie_top;
+        beams=beams,
+        lowclip=:black,
+        colormap=:turbo,
+        colorrange=colorrange_in,
+    )
     Colorbar(fig[r, 5], hm3; label="Flux [e⁻/m²/s/eV/sr]")
 
     push!(axes_vol, ax1); push!(axes_col, ax2); push!(axes_in, ax3)
@@ -72,10 +85,10 @@ function common_range(hms; floor_decades=nothing)
 end
 
 range_vol = common_range(hms_vol; floor_decades=4)
-range_in  = common_range(hms_in;  floor_decades=4)
+#range_in  = common_range(hms_in;  floor_decades=4)
 
 for hm in hms_vol; hm.colorrange = range_vol; end
-for hm in hms_in;  hm.colorrange = range_in;  end
+#for hm in hms_in;  hm.colorrange = range_in;  end
 
 ## Same axes in every row, tick labels only on the bottom row
 for axs in (axes_vol, axes_col, axes_in)
