@@ -89,16 +89,24 @@ jldsave(outfile;
     params,
 )
 
+##
+@load "src/WPI/data/11-30-2026/AlphaHeatmapTOF.jld2"
+
+# Filter
+ωs = [ω for α in α0_grid, ω in ω_frac]
+αs = [α for α in α0_grid, ω in ω_frac]
+precipitated = isfinite.(TOF) .& (TOF .> 0)
+
 ## Make Figure
-fig = Figure(size=(700,500))
+fig = Figure(size=(550,300))
 ax = Axis(
     fig[1,1],
     xlabel="ω/Ωₑ",
     ylabel="α [°]",
-    title="Time-of-flight for $station station at $t   (E = $(E_eV / 1e3) keV)"
+    title="Time-of-flight for $(params.station) station at $(params.time), E = $((params.E_eV) / 1e3) keV"
 )
-
-hm = heatmap!(ax, ω_frac, α0_grid, TOF'; colormap=:turbo, colorrange=(2.5,4.3))
-Colorbar(fig[1,2], hm; label="TOF [s]")
+sc = scatter!(ax, ωs[precipitated], αs[precipitated]; color=TOF[precipitated], colormap=:turbo)
+#hm = heatmap!(ax, ω_frac, α0_grid, TOF'; colormap=:turbo, colorrange=(2.5,4.3))
+Colorbar(fig[1,2], sc; label="TOF [s]")
 ##
-save("src/WPI/test_scripts/TOF/figures/11302026_AlphaHeatmapTOF.png", fig)
+save("src/WPI/test_scripts/TOF/figures/11302026_AlphaFrequencyTOF.png", fig)
