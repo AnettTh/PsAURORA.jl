@@ -101,7 +101,7 @@ function trace_fieldline(
     return xs, ys, zs, Bs
 end
 
-
+# TODO: Allow to take symbol as ref also
 function StationFieldLine(
     magnetic_field,
     ref::LTPReference,
