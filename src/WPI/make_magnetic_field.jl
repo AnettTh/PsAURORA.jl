@@ -75,6 +75,17 @@ function TsyganenkoMagneticField(
     )
 end
 
+function TsyganenkoMagneticField(s::StormConditions; kwargs...)
+    return TsyganenkoMagneticField(
+        s.t;
+        pdyn=s.pdyn,
+        dst=s.dst,
+        byimf=s.byimf,
+        bzimf=s.bzimf,
+        kwargs...
+    )
+end
+
 function Base.show(io::IO, ::DipoleMagneticField)
     println(io, "DipoleMagneticField()")
 end

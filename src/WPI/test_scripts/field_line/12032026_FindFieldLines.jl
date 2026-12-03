@@ -7,6 +7,8 @@ pdyn = 2.0
 dst = -18       # https://www.ngdc.noaa.gov/stp/space-weather/geomagnetic-data/INDICES/DST/dst2007.txt
 byimf = -2.0
 bzimf = -1.0
-magnetic_field = TsyganenkoMagneticField(t; pdyn=pdyn, dst=dst, byimf=byimf, bzimf=bzimf)
+
+conditions = StormConditions(t, ref, pdyn, dst, byimf, bzimf)
+magnetic_field = TsyganenkoMagneticField(conditions)
 
 fieldline = StationFieldLine(magnetic_field, ref, t)

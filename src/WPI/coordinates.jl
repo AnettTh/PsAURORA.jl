@@ -72,16 +72,26 @@ struct LTPReference
     lat_deg::Float64
     lon_deg::Float64
     alt_m::Float64
+    location::Symbol
 end
 
-LTPReference(name::Symbol) = LTPReference(
-    Dict(
-        :longyearbyen => (78.22, 15.63, 0.0),
-        :tromso       => (69.66, 18.94, 0.0),
-        :sodankyla    => (67.37, 26.63, 0.0),
-    )[name]...
+const STATIONS = Dict(
+    :longyearbyen => (78.22, 15.63, 0.0),
+    :tromso       => (69.66, 18.94, 0.0),
+    :sodankyla    => (67.37, 26.63, 0.0),
 )
 
+function LTPReference(name::Symbol)
+    haskey(STATIONS, name) || error(
+        "Unknown station :$name, available: $(join(keys(STATIONS), ", "))"
+    )
+    lat, lon, alt = STATIONS[name]
+    return LTPReference(lat, lon, alt, name)
+end
+
+function LTPReference(lat_deg, lon_deg, alt_m=0.0; location::Symbol=:custom)
+    return LTPReference(Float64(lat_deg), Float64(lon_deg), Float64(alt_m), location)
+end
 
 #-------------------------------MAKING COORDINATE TRANSFORMS--------------------------------
 

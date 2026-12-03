@@ -48,6 +48,9 @@ export solar_coefficients, subsolar_point, sun_unit_vector_GEO, axis_SM, dipole_
 export LLA_to_SM
 export longitude_to_MLT
 
+include("WPI/make_storm_conditions.jl")
+export StormConditions
+
 include("WPI/make_magnetic_field.jl")
 export AbstractMagneticField, DipoleMagneticField, TsyganenkoMagneticField
 
