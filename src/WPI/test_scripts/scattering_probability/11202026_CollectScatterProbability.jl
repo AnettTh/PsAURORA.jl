@@ -135,7 +135,7 @@ for (iΨ, Ψ0) in enumerate(Ψ0_grid)
     Threads.@threads :greedy for k in eachindex(index_pairs)
         iE, iμ = Tuple(index_pairs[k])
         p = particles[iE, iμ]
-        result = WPI_TOF(ωs, p, fieldline, plasma; wave=wave)
+        result = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave)
 
         TOF[iE, iμ, :, iΨ] = result.tof
         FP[:, iE, iμ, :, iΨ] = result.footpoint

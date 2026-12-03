@@ -54,7 +54,7 @@ pairs_EΨ = CartesianIndices((nE, nΨ))
 progress = Progress(length(pairs_EΨ))
 Threads.@threads :greedy for k in eachindex(pairs_EΨ)
     iE, iΨ = Tuple(pairs_EΨ[k])
-    result = WPI_TOF(ω, particle[iE], fieldline, plasma; wave=waves[iΨ])
+    result = wave_particle_interaction(ω, particle[iE], fieldline, plasma; wave=waves[iΨ])
     if !isnothing(result.footpoint)
         α_FP[iE, iΨ] = result.α_footpoint
         FP[:, iE, iΨ] .= result.footpoint

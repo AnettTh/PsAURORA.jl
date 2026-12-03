@@ -51,8 +51,8 @@ TOF_dependent = zeros(length(E_grid), length(ωs))  # [n_E × n_ω]
 TOF_independent = zeros(length(E_grid), length(ωs))
 
 @showprogress for (i, p) in enumerate(particles)
-    TOF_dependent[i, :] = WPI_TOF(ωs, p, fieldline, plasma; wave=wave, use_boris=use_boris, field_dependent=true).tof
-    TOF_independent[i, :] = WPI_TOF(ωs, p, fieldline, plasma; wave=wave, use_boris=use_boris, field_dependent=false).tof
+    TOF_dependent[i, :] = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, use_boris=use_boris, field_dependent=true).tof
+    TOF_independent[i, :] = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, use_boris=use_boris, field_dependent=false).tof
 end
 
 ## Make Figure

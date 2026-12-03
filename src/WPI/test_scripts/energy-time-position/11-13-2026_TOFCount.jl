@@ -83,7 +83,7 @@ progress = Progress(length(idx))
 Threads.@threads for k in eachindex(idx)
     iE, iα = Tuple(idx[k])
 
-    result = WPI_TOF(
+    result = wave_particle_interaction(
         ωs,
         particles[iE, iα],
         fieldline,

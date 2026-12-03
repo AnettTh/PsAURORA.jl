@@ -55,8 +55,8 @@ TOF_matrix_relativistic = zeros(length(E_grid), length(ωs))
 TOF_simple_relativistic = zeros(length(E_grid), length(ωs))
 
 @showprogress for (i, p) in enumerate(p_relativistic)
-    TOF_matrix_relativistic[i, :] = WPI_TOF(ωs, p, fieldline, plasma; wave=wave, field_dependent=true).tof
-    TOF_simple_relativistic[i, :] = WPI_TOF(ωs, p, fieldline, plasma; wave=wave, field_dependent=false).tof
+    TOF_matrix_relativistic[i, :] = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, field_dependent=true).tof
+    TOF_simple_relativistic[i, :] = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, field_dependent=false).tof
 end
 
 ##
@@ -64,8 +64,8 @@ TOF_matrix_classical = zeros(length(E_grid), length(ωs))
 TOF_simple_classical = zeros(length(E_grid), length(ωs))
 
 @showprogress for (i, p) in enumerate(p_classical)
-    TOF_matrix_classical[i, :] = WPI_TOF(ωs, p, fieldline, plasma; wave=wave, field_dependent=true).tof
-    TOF_simple_classical[i, :] = WPI_TOF(ωs, p, fieldline, plasma; wave=wave, field_dependent=false).tof
+    TOF_matrix_classical[i, :] = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, field_dependent=true).tof
+    TOF_simple_classical[i, :] = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, field_dependent=false).tof
 end
 
 params = (

@@ -43,8 +43,8 @@ TOF_n1 = zeros(length(E_grid), length(ωs))
 TOF_n2 = zeros(length(E_grid), length(ωs))
 
 @showprogress for (i, p) in enumerate(particles)
-    TOF_n1[i, :] = WPI_TOF(ωs, p, fieldline, plasma; wave=wave, n=1, use_boris=true).tof
-    TOF_n2[i, :] = WPI_TOF(ωs, p, fieldline, plasma; wave=wave, n=2, use_boris=true).tof
+    TOF_n1[i, :] = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, n=1, use_boris=true).tof
+    TOF_n2[i, :] = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, n=2, use_boris=true).tof
 end
 
 

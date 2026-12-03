@@ -42,7 +42,7 @@ waves = [WaveState(modulation, amplitude, plasma, fieldline; Ψ0=Ψ) for Ψ in �
 
 boris = [boris_mover(particle, fieldline, wave; ω=ω) for wave in waves]
 #boris = boris_mover(particle, fieldline, wave; ω=ω)
-wpi = [WPI_TOF(ω, particle, fieldline, plasma; wave=wave) for wave in waves]
+wpi = [wave_particle_interaction(ω, particle, fieldline, plasma; wave=wave) for wave in waves]
 
 
 ##

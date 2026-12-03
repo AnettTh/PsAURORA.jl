@@ -13,7 +13,7 @@ chosen = Set([
 "SM_to_GEO",
 "StationFieldLine",
 "TsyganenkoMagneticField",
-"WPI_TOF",
+"wave_particle_interaction",
 "WaveState",
 "boris_mover",
 "denton_density_model",

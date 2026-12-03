@@ -345,7 +345,7 @@ end
 
 
 """
-    WPI_TOF(
+    wave_particle_interaction(
     ω_grid::AbstractVector,
     particle::ParticleState,
     fieldline::AbstractFieldLine,
@@ -359,7 +359,7 @@ end
     store_trajectory::Bool=false,
 )
 
-    WPI_TOF(
+    wave_particle_interaction(
     ω::Real,
     particle::ParticleState,
     fieldline::AbstractFieldLine,
@@ -404,7 +404,7 @@ electron plasma frequency `ω_pe` and the electron cyclotron frequency `Ω_e`, b
   influence of the defined `wave`, using the defined method [s]. If the particle don't
   precipitate, the TOF returned is `0.0`.
 """
-function WPI_TOF(
+function wave_particle_interaction(
     ω_grid::AbstractVector,
     particle::ParticleState,
     fieldline::AbstractFieldLine,
@@ -470,7 +470,7 @@ function WPI_TOF(
 end
 
 # Also allows for single frequencies
-function WPI_TOF(
+function wave_particle_interaction(
     ω::Real,
     particle::ParticleState,
     fieldline::AbstractFieldLine,
@@ -479,7 +479,7 @@ function WPI_TOF(
     get_footpoint::Bool=true,
     kwargs...
 )
-    result = WPI_TOF(
+    result = wave_particle_interaction(
         [ω],
         particle,
         fieldline,

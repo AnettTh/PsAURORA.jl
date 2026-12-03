@@ -63,7 +63,7 @@ Threads.@threads for k in eachindex(pairs_Eμ)
     iE, iμ = Tuple(pairs_Eμ[k])
 
     for iΨ in eachindex(Ψ0_grid)
-        result = WPI_TOF(
+        result = wave_particle_interaction(
             ω,
             particles[iE, iμ],
             fieldline,

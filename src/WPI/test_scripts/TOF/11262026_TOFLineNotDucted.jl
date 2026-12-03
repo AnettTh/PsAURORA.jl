@@ -57,7 +57,7 @@ TOF = zeros(length(E_grid), length(ωs))
 
 progress = Progress(length(particles))
 Threads.@threads for i in eachindex(particles)
-    TOF[i, :] = WPI_TOF(ωs, particles[i], fieldline, plasma; wave=wave).tof
+    TOF[i, :] = wave_particle_interaction(ωs, particles[i], fieldline, plasma; wave=wave).tof
     next!(progress)
 end
 

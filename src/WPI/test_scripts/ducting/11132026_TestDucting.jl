@@ -61,8 +61,8 @@ TOF_ducted = zeros(length(E_grid))
 
 progress = Progress(length(particles))
 Threads.@threads for i in eachindex(particles)
-    TOF[i] = WPI_TOF(ω, particles[i], fieldline, plasma; wave=wave).tof
-    TOF_ducted[i] = WPI_TOF(ω, particles[i], fieldline, plasma_ducted; wave=wave_ducted).tof
+    TOF[i] = wave_particle_interaction(ω, particles[i], fieldline, plasma; wave=wave).tof
+    TOF_ducted[i] = wave_particle_interaction(ω, particles[i], fieldline, plasma_ducted; wave=wave_ducted).tof
     next!(progress)
 end
 
