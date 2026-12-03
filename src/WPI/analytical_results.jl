@@ -1,5 +1,3 @@
-using AURORA
-
 """
     quarter_bounceperiod(L, E_eV, m, θ; degrees::Bool=false)
 
@@ -25,7 +23,7 @@ takes for the particle to travel along a dipolar magnetic field and to the mirro
 
 # Returns
 
-- Analytically derived quarted bounce period [s].
+- Analytically derived quarter bounce period [s].
 """
 function quarter_bounceperiod(L, E_eV, m, θ; degrees::Bool=false)
 
