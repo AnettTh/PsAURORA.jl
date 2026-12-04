@@ -1,7 +1,5 @@
-using AURORA
 using Dates
 using JLD2
-
 
 """
     as_vector(x)
@@ -21,13 +19,13 @@ Return the short commit hash of the repo and whether it has uncommitted changes.
 """
 function get_git_info()
     git_hash = try
-        readchomp(`git -C $(pkgdir(AURORA)) rev-parse --short HEAD`)
+        readchomp(`git -C $(pkgdir(@__MODULE__)) rev-parse --short HEAD`)
     catch
         "unknown"
     end
 
     git_dirty = try
-        !isempty(readchomp(`git -C $(pkgdir(AURORA)) status --porcelain`))
+        !isempty(readchomp(`git -C $(pkgdir(@__MODULE__)) status --porcelain`))
     catch
         missing
     end

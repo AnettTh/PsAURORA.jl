@@ -1,0 +1,2 @@
+┌ Info: CondaPkg: Waiting for lock to be freed. You may delete this file if no other process is resolving.
+└   lock_file = "/mnt/data/ath099/AURORA.jl/.CondaPkg/lock"

@@ -1,0 +1,3 @@
+    CondaPkg Found dev dependencies: /mnt/data/ath099/AURORA.jl/CondaPkg.toml
+    CondaPkg Found dependencies: /home/ath099/.julia/packages/CondaPkg/lKlVY/CondaPkg.toml
+    CondaPkg Found dependencies: /home/ath099/.julia/packages/PythonCall/5WGSP/CondaPkg.toml
