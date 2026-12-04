@@ -176,6 +176,10 @@ function StationFieldLine(magnetic_field, station::Symbol, t::DateTime; kwargs..
     return StationFieldLine(magnetic_field, LTPReference(station), t; kwargs...)
 end
 
+function StationFieldLine(magnetic_field, station::Symbol; kwargs...)
+    return StationFieldLine(magnetic_field, LTPReference(station), magnetic_field.t; kwargs...)
+end
+
 function Base.show(io::IO, line::StationFieldLine)
     # Helpers that work on the Cartesian footpoints, so they don't depend on the array fields
     radius(p)   = sqrt(p.x^2 + p.y^2 + p.z^2) / RE
