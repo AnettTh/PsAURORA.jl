@@ -77,11 +77,11 @@ for (iΨ, Ψ0) in enumerate(Ψ0_grid)
             fieldline,
             plasma;
             wave=wave,
-            get_footpoint=true,
+            get_FP=true,
         )
 
-        TOF[iE, iμ, :, iΨ] = result.tof
-        FP[:, iE, iμ, :, iΨ] = result.footpoint
+        TOF[iE, iμ, :, iΨ] = result.TOF
+        FP[:, iE, iμ, :, iΨ] = result.FP
 
         next!(progress_run)
     end

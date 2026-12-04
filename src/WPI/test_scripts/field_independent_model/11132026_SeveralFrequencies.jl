@@ -42,8 +42,8 @@ wave = WaveState(modulation, amplitude, plasma, fieldline)
 ωs = ω_frac .* minimum(plasma.Ω_e)
 
 ## Calculate TOF
-TOF_fd = [wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, use_boris=use_boris, field_dependent=true).tof for p in particles]
-TOF_fi = [wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, use_boris=use_boris, field_dependent=false).tof for p in particles]
+TOF_fd = [wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, use_boris=use_boris, field_dependent=true).TOF for p in particles]
+TOF_fi = [wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave, use_boris=use_boris, field_dependent=false).TOF for p in particles]
 
 ## Make Figure
 fig = Figure(size=(800, 400))

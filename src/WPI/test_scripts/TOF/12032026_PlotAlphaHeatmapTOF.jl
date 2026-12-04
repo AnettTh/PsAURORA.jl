@@ -43,7 +43,7 @@ progress = Progress(length(particles))
 
 Threads.@threads :greedy for k in eachindex(particles)
     iE, iα = Tuple(CartesianIndices(particles)[k])
-    TOF[iE, iα, :] = wave_particle_interaction(ωs, particles[k], fieldline, plasma; wave=wave).tof
+    TOF[iE, iα, :] = wave_particle_interaction(ωs, particles[k], fieldline, plasma; wave=wave).TOF
     next!(progress)
 end
 

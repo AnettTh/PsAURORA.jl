@@ -69,9 +69,9 @@ Threads.@threads for k in eachindex(pairs_Eμ)
             fieldline,
             plasma;
             wave=waves[iΨ],
-            get_footpoint=true,
+            get_FP=true,
         )
-        TOF[iE, iμ, iΨ] = result.tof[1]
+        TOF[iE, iμ, iΨ] = result.TOF[1]
         FP[:, iE, iμ, iΨ] = result.FP[:, 1]
     end
 

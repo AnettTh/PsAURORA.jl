@@ -111,7 +111,7 @@ function particle_transit(
     wave::Union{WaveState, Nothing}=nothing,
     field_dependent::Bool=true,
     use_boris::Bool=true,
-    get_footpoint::Bool=true,
+    get_FP::Bool=true,
     store_trajectory::Bool=false,
     t_start::Real=0.0,
 )
@@ -140,35 +140,35 @@ function particle_transit(
 
         # If the particle precipitates, return the TOF
         # TODO: Figure out how to solve this! One for bounce, one for "did not reach"?
-        if !get_footpoint
-            return isnothing(result.footpoint) ? nothing : result.time
+        if !get_FP
+            return isnothing(result.FP) ? nothing : result.t
         else
             # NOTE: Can also add energy and number of bounces
             if store_trajectory
-                return isnothing(result.footpoint) ?
-                (time=nothing,
-                footpoint=nothing,
-                α_footpoint=nothing,
+                return isnothing(result.FP) ?
+                (t=nothing,
+                FP=nothing,
+                α_FP=nothing,
                 position=result.position,
                 velocity=result.velocity,
                 α_array=result.α) :
 
-                (time=result.time,
-                footpoint=result.footpoint,
-                α_footpoint=result.α_footpoint,
+                (t=result.t,
+                FP=result.FP,
+                α_FP=result.α_FP,
                 position=result.position,
                 velocity=result.velocity,
                 α_array=result.α)
 
             else
-                return isnothing(result.footpoint) ?
-                (time=nothing,
-                footpoint=nothing,
-                α_footpoint=nothing) :
+                return isnothing(result.FP) ?
+                (t=nothing,
+                FP=nothing,
+                α_FP=nothing) :
 
-                (time=result.time,
-                footpoint=result.footpoint,
-                α_footpoint=result.α_footpoint)
+                (t=result.t,
+                FP=result.FP,
+                α_FP=result.α_FP)
             end
         end
     end
@@ -187,8 +187,8 @@ function particle_transit(
         # TODO: Check what this returns for a mirrored particle and match it up with the behavior
         α = [pitch_angle(particle.α_eq, particle.B_eq, B) for B in fieldline.Bs[i_particle]]
         # Check if the particle have mirrored, then return nothing
-        any(isnothing, α) && return get_footpoint ?
-            (time=nothing, footpoint=nothing, α_footpoint=nothing) : nothing
+        any(isnothing, α) && return get_FP ?
+            (t=nothing, FP=nothing, α_FP=nothing) : nothing
 
         v_par = [particle.v0_mag * cos(a) for a in α]
     else
@@ -202,8 +202,8 @@ function particle_transit(
         pitch_angle(particle.α_eq, particle.B_eq, fieldline.Bs[i_end]) :
         nothing
 
-    return get_footpoint ?
-        (time=t_e, footpoint=(position_fp.x, position_fp.y, position_fp.z), α_footpoint=α_fp) :
+    return get_FP ?
+        (t=t_e, FP=(position_fp.x, position_fp.y, position_fp.z), α_FP=α_fp) :
         t_e
 end
 
@@ -353,7 +353,7 @@ end
     field_dependent::Bool=true,
     θ::Float64=0.0,
     n::Int=1,
-    get_footpoint::Bool=true,
+    get_FP::Bool=true,
     store_trajectory::Bool=false,
 )
 
@@ -363,7 +363,7 @@ end
     fieldline::AbstractFieldLine,
     plasma::PlasmaState;
     wave::WaveState,
-    get_footpoint::Bool=true,
+    get_FP::Bool=true,
     kwargs...
 )
 
@@ -412,14 +412,14 @@ function wave_particle_interaction(
     field_dependent::Bool=true,
     θ::Float64=0.0,
     n::Int=1,
-    get_footpoint::Bool=true,
+    get_FP::Bool=true,
 )
     # Calculate wave-launch time based on given model
     t_l = wave_launch_time(wave, ω_grid)
 
-    tof = zeros(length(ω_grid))
-    footpoint = fill(NaN, 3, length(ω_grid))
-    α_footpoint = fill(NaN, length(ω_grid))
+    TOF = zeros(length(ω_grid))
+    FP = fill(NaN, 3, length(ω_grid))
+    α_FP = fill(NaN, length(ω_grid))
 
     # Loop over all frequencies as they have different resonance regions
     for (i, ω) in enumerate(ω_grid)
@@ -427,7 +427,7 @@ function wave_particle_interaction(
 
         # For conbinations that don't resonate
         if isnothing(resonance) #|| isnan(λ_res)
-            tof[i] = NaN
+            TOF[i] = NaN
             continue
         end
 
@@ -447,24 +447,24 @@ function wave_particle_interaction(
             wave=wave,
             use_boris=use_boris,
             field_dependent=field_dependent,
-            get_footpoint=get_footpoint,
+            get_FP=get_FP,
             t_start=t_l[i]
         )
 
-        if get_footpoint
-            t_e = isnothing(p_t_result) ? nothing : p_t_result.time
-            fp = isnothing(p_t_result) ? nothing : p_t_result.footpoint
-            α_fp = isnothing(p_t_result) ? nothing : p_t_result.α_footpoint
-            isnothing(fp) || (footpoint[:, i] .= fp)
-            isnothing(α_fp) || (α_footpoint[i] = α_fp)
+        if get_FP
+            t_e = isnothing(p_t_result) ? nothing : p_t_result.t
+            fp = isnothing(p_t_result) ? nothing : p_t_result.FP
+            α_fp = isnothing(p_t_result) ? nothing : p_t_result.α_FP
+            isnothing(fp) || (FP[:, i] .= fp)
+            isnothing(α_fp) || (α_FP[i] = α_fp)
         else
             t_e = p_t_result
         end
 
         # Total time = wave-to-λ + particle-to-ionosphere + delay of current ω based on wave
-        tof[i] = isnothing(t_e) ? 0.0 : t_w + t_e + t_l[i]
+        TOF[i] = isnothing(t_e) ? 0.0 : t_w + t_e + t_l[i]
     end
-    return get_footpoint ? (tof=tof, footpoint=footpoint, α_footpoint=α_footpoint) : tof
+    return get_FP ? (TOF=TOF, FP=FP, α_FP=α_FP) : TOF
 end
 
 # Also allows for single frequencies
@@ -474,7 +474,7 @@ function wave_particle_interaction(
     fieldline::AbstractFieldLine,
     plasma::PlasmaState;
     wave::WaveState,
-    get_footpoint::Bool=true,
+    get_FP::Bool=true,
     kwargs...
 )
     result = wave_particle_interaction(
@@ -483,15 +483,15 @@ function wave_particle_interaction(
         fieldline,
         plasma;
         wave=wave,
-        get_footpoint=get_footpoint,
+        get_FP=get_FP,
         kwargs...
     )
 
-    if get_footpoint
+    if get_FP
         return (
-            tof=result.tof[1],
-            footpoint=result.footpoint[:, 1],
-            α_footpoint=result.α_footpoint[1],
+            TOF=result.TOF[1],
+            FP=result.FP[:, 1],
+            α_FP=result.α_FP[1],
         )
     else
         return result[1]

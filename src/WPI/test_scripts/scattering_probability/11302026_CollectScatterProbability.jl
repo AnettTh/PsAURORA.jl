@@ -137,7 +137,7 @@ for (iΨ, Ψ0) in enumerate(Ψ0_grid)
         p = particles[iE, iμ]
         result = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave)
 
-        TOF[iE, iμ, :, iΨ] = result.tof
+        TOF[iE, iμ, :, iΨ] = result.TOF
         FP[:, iE, iμ, :, iΨ] = result.FP
 
         next!(progress_run)

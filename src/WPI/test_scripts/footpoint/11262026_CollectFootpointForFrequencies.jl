@@ -56,7 +56,7 @@ Threads.@threads :greedy for k in eachindex(pairs_EΨ)
     iE, iΨ = Tuple(pairs_EΨ[k])
     result = wave_particle_interaction(collect(ω), particle[iE], fieldline, plasma; wave=waves[iΨ])
     if !isnothing(result.FP)
-        TOF[iE, :, iΨ] = result.tof
+        TOF[iE, :, iΨ] = result.TOF
         α_FP[iE, :, iΨ] = result.α_FP
         FP[:, iE, :, iΨ] .= result.FP
     end

@@ -89,9 +89,9 @@ Threads.@threads for k in eachindex(idx)
         fieldline,
         plasma;
         wave=wave,
-        get_footpoint=true,
+        get_FP=true,
     )
-    TOF[iE, iα, :] = result.tof
+    TOF[iE, iα, :] = result.TOF
     FP[:, iE, iα, :] .= result.FP
 
     next!(progress)

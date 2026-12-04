@@ -59,7 +59,7 @@ Threads.@threads :greedy for k in eachindex(pairs_EΨ)
     if !isnothing(result.FP)
         α_FP[iE, iΨ] = result.α_FP
         FP[:, iE, iΨ] .= result.FP
-        TOF[iE, iΨ] = result.tof
+        TOF[iE, iΨ] = result.TOF
     end
     next!(progress)
 end

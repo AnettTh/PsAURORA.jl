@@ -41,7 +41,7 @@ wave = WaveState(modulation, amplitude, plasma, fieldline)
 ω_frac = 0.3
 ω = ω_frac * minimum(plasma.Ω_e)
 
-α_footpoint = fill(NaN, length(E))
+α_FP = fill(NaN, length(E))
 FP = fill(NaN, 3, length(E))
 progress = Progress(length(particle))
 Threads.@threads :greedy for i in eachindex(particle)
@@ -49,7 +49,7 @@ Threads.@threads :greedy for i in eachindex(particle)
     result = wave_particle_interaction(ω, particle[i], fieldline, plasma; wave=wave)
     #result = boris_mover(particle[i], fieldline, wave; ω=ω)
     if !isnothing(result.FP)
-        α_footpoint[i] = result.α_FP
+        α_FP[i] = result.α_FP
         FP[:, i] .= result.FP
     end
     next!(progress)
@@ -74,7 +74,7 @@ ax = Axis(
 )
 
 lim = maximum(abs, filter(isfinite, east_km); init=1.0)
-α_fp_plot = [isnothing(a) ? NaN : rad2deg(a) for a in α_footpoint]
+α_fp_plot = [isnothing(a) ? NaN : rad2deg(a) for a in α_FP]
 sc = scatter!(ax, E_keV, α_fp_plot, color=east_km, colormap=:turbo, colorrange=(0, lim))
 Colorbar(fig[1, 2], sc; label="East drift [km]")
 ylims!(ax, 0, 90)
