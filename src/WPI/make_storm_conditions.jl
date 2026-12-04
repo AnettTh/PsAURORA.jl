@@ -6,6 +6,10 @@ struct StormConditions
     bzimf::Float64
 end
 
+function StormConditions(; t, pdyn, dst, byimf, bzimf)
+    return StormConditions(t, pdyn, dst, byimf, bzimf)
+end
+
 function Base.show(io::IO, s::StormConditions)
     println(io, "Conditions at $(s.t)\n" *
            "  dst   = $(s.dst) \n" *
