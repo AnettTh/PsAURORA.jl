@@ -15,7 +15,7 @@ pdyn = 2.0
 dst = -28.0
 byimf = 0.0
 bzimf = 2.0
-conditions = StormConditions(t, station, pdyn, dst, byimf, bzimf)
+conditions = StormConditions(t, pdyn, dst, byimf, bzimf)
 
 ## Define the other variables
 duct_enhancement = 0.0
