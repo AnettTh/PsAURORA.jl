@@ -100,7 +100,6 @@ function trace_fieldline(
     return xs, ys, zs, Bs
 end
 
-# TODO: Allow to take symbol as ref also
 function StationFieldLine(
     magnetic_field,
     ref::LTPReference,
@@ -171,6 +170,10 @@ function StationFieldLine(
         position_fp_north,
         B_along_index
         )
+end
+
+function StationFieldLine(magnetic_field, station::Symbol, t::DateTime; kwargs...)
+    return StationFieldLine(magnetic_field, LTPReference(station), t; kwargs...)
 end
 
 function Base.show(io::IO, line::StationFieldLine)
