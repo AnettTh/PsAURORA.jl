@@ -11,7 +11,7 @@ bzimf = 2.0
 
 condition = StormConditions(t, pdyn, dst, byimf, bzimf)
 
-## Make magentic field and field lines
+## Make magentic field and field line
 magnetic_field = TsyganenkoMagneticField(condition)
 fieldline = StationFieldLine(magnetic_field, station)
 
@@ -23,15 +23,12 @@ particle = ParticleState(E, μ0, fieldline)
 
 ## Define the density and plasma
 density = DentonDensity(fieldline)
-plasma = PlasmaState(fieldline, density)
+plasma = PlasmaState(density)
 
 ## Define the wave
 modulation = ChirpModulation(plasma.ω_lb[1], plasma.ω_lb[end], 0.2)
 amplitude = ConstantAmplitude(100e-12)
-
-Ψ0 = range(0, 2π, length=20)
-waves = [WaveState(modulation, amplitude, plasma, fieldline; Ψ0=Ψ) for Ψ in Ψ0]
-#wave = WaveState(modulation, amplitude, plasma, fieldline; Ψ0=Ψ0)
+wave = WaveState(modulation, amplitude, plasma, fieldline; Ψ0=Ψ0)
 
 ## Frequencies to evaluate
 ω_frac = 0.1

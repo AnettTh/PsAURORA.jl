@@ -88,6 +88,9 @@ function PlasmaState(
     return PlasmaState(fieldline.λs, n_e, Ω_e, ω_pe, ω_lb, ne_model, Ω_e_eq)
 end
 
+function PlasmaState(ne_model::DentonDensity; kwargs...)
+    return PlasmaState(ne_model.fieldline, ne_model; kwargs...)
+end
 
 function Base.show(io::IO, plasma::PlasmaState)
     # Plasma frequency corresponding to λ of the lowest Ω_e (not stored in the struct)

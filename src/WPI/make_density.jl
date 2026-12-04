@@ -32,6 +32,7 @@ struct DentonDensity{F<:AbstractMagneticField} <: AbstractDensityModel
     R_eq::Float64               # Position at equator [RE].
     L_Denton_bin::Float64       # L for the bin used when constructing the density model.
     magnetic_field::F           # Magnetic field model.
+    fieldline::AbstractFieldLine
 end
 
 
@@ -56,6 +57,7 @@ using an analytical solution for a dipole field.
 function DentonDensity(fieldline::AbstractFieldLine; duct_enhancement::Float64=0.0)
     # If the max distance is above the treshold, use the threshold as the bin. Still throws
     # for lower limit
+    # TODO: Everything from fieldline here is redundant?
     R_eq = fieldline.r_eq / RE
     L_bin = min(R_eq, 8.2)
 
@@ -65,7 +67,8 @@ function DentonDensity(fieldline::AbstractFieldLine; duct_enhancement::Float64=0
         duct_enhancement,
         R_eq,
         L_bin,
-        fieldline.magnetic_field
+        fieldline.magnetic_field,
+        fieldline
         )
 end
 
