@@ -48,6 +48,10 @@ struct ChirpModulation <: AbstractWaveModulation
     t_duration :: Float64
 end
 
+function ChirpModulation(plasma::PlasmaState, t_duration)
+    return ChirpModulation(plasma.ω_lb[1], plasma.ω_lb[end], t_duration)
+end
+
 # Chirp wave as described by Demekhov 2016 (TBW)
 struct DemekhovModulation <: AbstractWaveModulation end
 

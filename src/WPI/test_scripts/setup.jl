@@ -1,7 +1,7 @@
 using AURORA
 using Dates
 
-## Set storm conditions
+## All possible variables
 t = DateTime("2020-12-21T02:00:00")
 station = :sodankyla
 pdyn = 2.0
@@ -9,6 +9,16 @@ dst = -28.0
 byimf = 0.0
 bzimf = 2.0
 
+E = 39e3    # [eV]
+α0 = 0.5    # [°]
+
+ω_frac = 0.1
+
+chirp_duration = 0.2
+B_w = 100e-12
+Ψ0 = 0.0
+
+## Set storm conditions
 condition = StormConditions(t, pdyn, dst, byimf, bzimf)
 
 ## Make magentic field and field line
@@ -16,22 +26,18 @@ magnetic_field = TsyganenkoMagneticField(condition)
 fieldline = StationFieldLine(magnetic_field, station)
 
 ## Define particle
-E = 39e3
-α0 = 0.5
-μ0 = -cos(deg2rad(α0))
-particle = ParticleState(E, μ0, fieldline)
+particle = ParticleState(E, -cos(deg2rad(α0)), fieldline)
 
 ## Define the density and plasma
 density = DentonDensity(fieldline)
 plasma = PlasmaState(density)
 
 ## Define the wave
-modulation = ChirpModulation(plasma.ω_lb[1], plasma.ω_lb[end], 0.2)
-amplitude = ConstantAmplitude(100e-12)
+modulation = ChirpModulation(plasma, chirp_duration)
+amplitude = ConstantAmplitude(B_w)
 wave = WaveState(modulation, amplitude, plasma, fieldline; Ψ0=Ψ0)
 
 ## Frequencies to evaluate
-ω_frac = 0.1
 ω = ω_frac * minimum(plasma.Ω_e)
 
 boris = [boris_mover(particle, fieldline, wave; ω=ω) for wave in waves]
