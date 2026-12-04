@@ -22,7 +22,7 @@ duct_enhancement = 0.0
 chirp_duration = 2.0
 a_Bw = 100e-12
 
-## Grids with TOF(E, μ0, ω, Ψ0) = (12, 250, 5, 40)
+## Grids with TOF(E, μ0, ω, Ψ0)
 E_grid = [2e3, 3e3, 5e3, 7e3, 10e3, 15e3, 20e3, 30e3, 40e3, 50e3, 75e3, 100e3]
 α0_grid = range(0.1, 15, length=250)
 μ0_grid = -cosd.(α0_grid)

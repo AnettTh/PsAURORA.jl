@@ -1,22 +1,19 @@
 using AURORA
 using Dates
 
-## Configuration
-duct_enhancement = 0.0
-station = :sodankyla
-
-## Define magnetic field
+## Set storm conditions
 t = DateTime("2020-12-21T02:00:00")
+station = :sodankyla
 pdyn = 2.0
 dst = -28.0
 byimf = 0.0
 bzimf = 2.0
 
-magnetic_field = TsyganenkoMagneticField(t; pdyn=pdyn, dst=dst, byimf=byimf, bzimf=bzimf)
+condition = StormConditions(t, pdyn, dst, byimf, bzimf)
 
-## Define the stations fieldline
-ref = LTPReference(station)
-fieldline = StationFieldLine(magnetic_field, ref, t)
+## Make magentic field and field lines
+magnetic_field = TsyganenkoMagneticField(condition)
+fieldline = StationFieldLine(magnetic_field, station)
 
 ## Define particle
 E = 39e3

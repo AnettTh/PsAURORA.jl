@@ -15,7 +15,7 @@ dst=-28.0
 byimf=0.0
 bzimf=2.0
 
-conditions = StormConditions(t, station, pdyn, dst, byimf, bzimf)
+conditions = StormConditions(t, pdyn, dst, byimf, bzimf)
 magnetic_field = TsyganenkoMagneticField(conditions)
 fieldline = StationFieldLine(magnetic_field, LTPReference(station), t)
 
