@@ -72,7 +72,7 @@ Threads.@threads for k in eachindex(pairs_Eμ)
             get_footpoint=true,
         )
         TOF[iE, iμ, iΨ] = result.tof[1]
-        FP[:, iE, iμ, iΨ] = result.footpoint[:, 1]
+        FP[:, iE, iμ, iΨ] = result.FP[:, 1]
     end
 
     next!(progress)

@@ -48,9 +48,9 @@ Threads.@threads :greedy for i in eachindex(particle)
     # TODO: Re-run with complete WPI
     result = wave_particle_interaction(ω, particle[i], fieldline, plasma; wave=wave)
     #result = boris_mover(particle[i], fieldline, wave; ω=ω)
-    if !isnothing(result.footpoint)
-        α_footpoint[i] = result.α_footpoint
-        FP[:, i] .= result.footpoint
+    if !isnothing(result.FP)
+        α_footpoint[i] = result.α_FP
+        FP[:, i] .= result.FP
     end
     next!(progress)
 end

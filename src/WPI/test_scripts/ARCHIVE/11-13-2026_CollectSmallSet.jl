@@ -154,7 +154,7 @@ for (iΨ, Ψ0) in enumerate(Ψ0_grid)
         )
 
         TOF[iE, iμ, :, iΨ] = result.tof
-        FP[:, iE, iμ, :, iΨ] = result.footpoint
+        FP[:, iE, iμ, :, iΨ] = result.FP
 
         next!(progress)
     end

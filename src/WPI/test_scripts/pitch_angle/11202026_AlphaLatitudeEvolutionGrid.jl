@@ -85,7 +85,7 @@ for (i, r) in enumerate(results)
     lines!(ax, λ, α; color=colors[i])
     lines!(ax, λ_line, α_ad; color=:black, linestyle=:dash)
     vlines!(ax, [λ_start[1]]; color=:black, linestyle=:dot)
-    if !isnothing(r.footpoint)
+    if !isnothing(r.FP)
         scatter!(ax, [λ[end]], [α[end]];
             color=colors[i], marker=:star5, markersize=18,
             strokecolor=:black, strokewidth=1)

@@ -138,7 +138,7 @@ for (iΨ, Ψ0) in enumerate(Ψ0_grid)
         result = wave_particle_interaction(ωs, p, fieldline, plasma; wave=wave)
 
         TOF[iE, iμ, :, iΨ] = result.tof
-        FP[:, iE, iμ, :, iΨ] = result.footpoint
+        FP[:, iE, iμ, :, iΨ] = result.FP
 
         next!(progress_run)
     end

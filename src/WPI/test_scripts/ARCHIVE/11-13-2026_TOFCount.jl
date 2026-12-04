@@ -92,7 +92,7 @@ Threads.@threads for k in eachindex(idx)
         get_footpoint=true,
     )
     TOF[iE, iα, :] = result.tof
-    FP[:, iE, iα, :] .= result.footpoint
+    FP[:, iE, iα, :] .= result.FP
 
     next!(progress)
 end
