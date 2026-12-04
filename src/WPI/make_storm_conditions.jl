@@ -6,7 +6,7 @@ struct StormConditions
     bzimf::Float64
 end
 
-function StormConditions(; t, pdyn, dst, byimf, bzimf)
+function StormConditions(t; pdyn, dst, byimf, bzimf)
     return StormConditions(t, pdyn, dst, byimf, bzimf)
 end
 
