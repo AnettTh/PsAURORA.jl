@@ -101,6 +101,9 @@ export wave_transit, electron_transit, parallel_wavenumber, wave_chirp
 include("WPI/particle_tracer.jl")
 export boris_mover
 
+include("WPI/simulation_wrapper.jl")
+export run_wave_particle_interaction
+
 #-------------
 include("model.jl")
 export AuroraModel, make_altitude_grid, make_energy_grid
