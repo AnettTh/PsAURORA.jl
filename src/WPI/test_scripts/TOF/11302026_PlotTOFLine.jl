@@ -40,7 +40,7 @@ for (i, iω) in enumerate(iωs)
 end
 
 information = [
-    "$(params.time)",
+    "$(params.t)",
     "pdyn = $(params.pdyn)",
     "dst = $(params.dst)",
     "byimf = $(params.byimf)",
@@ -70,7 +70,7 @@ colors = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC
 fig = Figure(size=(1000, 400))
 panel_axes = Vector{Axis}(undef, nα)
 
-Label(fig[0, 1:4], "Time-of-flight for $(params.station), $(params.time)";
+Label(fig[0, 1:4], "Time-of-flight for $(params.station), $(params.t)";
     fontsize=16, font=:bold, tellwidth=false)
 
 for iα in 1:nα

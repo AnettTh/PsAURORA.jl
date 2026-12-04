@@ -81,17 +81,17 @@ amplitude = ConstantAmplitude(100e-12)
 ## Store parameters of interest
 params = (
     # provenance
-    git_commit    = git_hash,
-    git_dirty     = git_dirty,
-    date_started  = date_started,
+    git_commit   = git_hash,
+    git_dirty    = git_dirty,
+    date_started = date_started,
 
     # magnetic field
-    time          = string(magnetic_field.t),
-    pdyn          = magnetic_field.pdyn,
-    dst           = magnetic_field.dst,
-    byimf         = magnetic_field.byimf,
-    bzimf         = magnetic_field.bzimf,
-    ps            = magnetic_field.ps,          # [rad]
+    t     = string(magnetic_field.t),
+    pdyn  = magnetic_field.pdyn,
+    dst   = magnetic_field.dst,
+    byimf = magnetic_field.byimf,
+    bzimf = magnetic_field.bzimf,
+    ps    = magnetic_field.ps,          # [rad]
 
     # station and traced line
     station       = station,

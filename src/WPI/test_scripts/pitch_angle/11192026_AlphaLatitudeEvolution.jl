@@ -51,7 +51,7 @@ end
 
 ## Latitude and pitch angle of each trajectory
 function λ_and_α(r)
-    n = findlast(>(0), r.time)
+    n = findlast(>(0), r.t)
     x, y, z = r.position[1:n, 1], r.position[1:n, 2], r.position[1:n, 3]
     λ = rad2deg.(asin.(z ./ sqrt.(x.^2 .+ y.^2 .+ z.^2)))
     return λ, rad2deg.(r.α[1:n])

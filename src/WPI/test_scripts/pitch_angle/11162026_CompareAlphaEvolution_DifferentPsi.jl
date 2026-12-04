@@ -83,7 +83,7 @@ function plot_pitchangle!(ax, results, Ψ0_grid, colors)
         isnothing(results[i]) && continue
         r = results[i]
         α = replace(rad2deg.(r.α), 0.0 => NaN)
-        lines!(ax, r.time, α;
+        lines!(ax, r.t, α;
             color = colors[i],
             label = "$(round(Ψ0_grid[i]/π, digits=1))π")
     end

@@ -31,7 +31,7 @@ parameters describing the solar wind conditions.
 
 # Fields
 
-- `time`: Given as a string in ISO8601 format.
+- `t`: Given as a string in ISO8601 format.
 - `pdyn`: Solar wind dynamic pressure [nPa].
 - `dst`: Disturbance Storm Time index [nT].
 - `byimf`: IMF By component [nT].

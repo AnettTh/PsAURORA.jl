@@ -86,19 +86,19 @@ params = (
     date_started  = date_started,
 
     # magnetic field
-    time          = string(magnetic_field.t),
-    pdyn          = magnetic_field.pdyn,
-    dst           = magnetic_field.dst,
-    byimf         = magnetic_field.byimf,
-    bzimf         = magnetic_field.bzimf,
-    ps            = magnetic_field.ps,          # [rad]
+    t     = string(magnetic_field.t),
+    pdyn  = magnetic_field.pdyn,
+    dst   = magnetic_field.dst,
+    byimf = magnetic_field.byimf,
+    bzimf = magnetic_field.bzimf,
+    ps    = magnetic_field.ps,          # [rad]
 
     # station and traced line
-    station       = station,
-    r_eq          = fieldline.r_eq,             # [m]
-    ϕ_eq          = fieldline.ϕ_eq,             # [rad]
-    B_eq          = fieldline.B_eq,             # [T]
-    r_max         = fieldline.r_max,            # [m]
+    station = station,
+    r_eq    = fieldline.r_eq,             # [m]
+    ϕ_eq    = fieldline.ϕ_eq,             # [rad]
+    B_eq    = fieldline.B_eq,             # [T]
+    r_max   = fieldline.r_max,            # [m]
 
     # density and plasma
     duct_enhancement = duct_enhancement,

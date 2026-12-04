@@ -108,7 +108,7 @@ mkpath(dirname(outfile))                          # JLD2 does not create folders
 params = (
     # station and field
     station = station,
-    time    = string(t),
+    t       = string(t),
     pdyn    = pdyn,
     dst     = dst,
     byimf   = byimf,

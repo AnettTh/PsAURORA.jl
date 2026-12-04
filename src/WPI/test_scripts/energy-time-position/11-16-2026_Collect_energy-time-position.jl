@@ -86,7 +86,7 @@ params = (
     date_started  = date_started,
 
     # magnetic field
-    time          = string(magnetic_field.t),
+    t             = string(magnetic_field.t),
     pdyn          = magnetic_field.pdyn,
     dst           = magnetic_field.dst,
     byimf         = magnetic_field.byimf,

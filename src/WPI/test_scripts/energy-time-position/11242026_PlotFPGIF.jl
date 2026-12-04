@@ -55,7 +55,7 @@ fig = Figure(size = (700, 350))
 ax = Axis(fig[1, 1];
     xlabel = "East [km]",
     ylabel = "North [km]",
-    title  = "Footpoints relative to $(params.station) at $(params.time)",
+    title  = "Footpoints relative to $(params.station) at $(params.t)",
     aspect = DataAspect(),
 )
 sc = scatter!(ax, pts;

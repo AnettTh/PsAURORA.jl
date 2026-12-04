@@ -4,11 +4,12 @@ using Bonito
 using LinearAlgebra
 using Dates
 
+# TODO: This is outdated! Update or remove
 ## Make magnetic field
 t = DateTime("2020-01-01T00:01:30")
 station = :tromso
 ref = LTPReference(station)
-tsyg = TsyganenkoMagneticField(ref; time=t)
+tsyg = TsyganenkoMagneticField(t)
 
 ## Trace the field line from the reference point
 xs_tsyg, ys_tsyg, zs_tsyg, L_tsyg = find_L_shell(tsyg, ref, t)

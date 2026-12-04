@@ -103,7 +103,7 @@ end
 function plot_trajectories!(ax3, results, field_name, linestyle)
     for (i, r) in enumerate(results)
         isnothing(r) && continue
-        n = findlast(>(0), r.time)                 # drop unfilled trailing entries
+        n = findlast(>(0), r.t)                 # drop unfilled trailing entries
         isnothing(n) && continue
 
         lines!(ax3,

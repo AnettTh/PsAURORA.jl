@@ -105,7 +105,7 @@ params = (
     n                = 1,
     duct_enhancement = duct_enhancement,
     # magnetic field
-    time          = string(magnetic_field.t),
+    t             = string(magnetic_field.t),
     pdyn          = magnetic_field.pdyn,
     dst           = magnetic_field.dst,
     byimf         = magnetic_field.byimf,
@@ -157,7 +157,7 @@ size(ω_frac)
 
 ωs = ω_frac
 station = params.station
-t = DateTime(params.time)
+t = DateTime(params.t)
 ##
 for i in eachindex(Ψ0_grid)
     fig = Figure(size = (900, 400))

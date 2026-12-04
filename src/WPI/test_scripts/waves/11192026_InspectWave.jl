@@ -28,7 +28,7 @@ wave = WaveState(modulation, amplitude, plasma, fieldline)
 
 
 ## Make a wave field
-time = 0.0:0.001:0.2     # Current time
+t =0.0:0.001:0.2     # Current time
 s = 1.0                  # Current position
 Ψ = 0.0                  # Current wave phase
 

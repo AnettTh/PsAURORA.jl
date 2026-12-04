@@ -17,7 +17,7 @@ valid   = TOF[:, :, :, 1] .> 0       # precipitated particles only
 crange = extrema(fp_east[valid])
 
 fig = Figure(size=(1000, 400))
-Label(fig[0, 1:nα], "Eastward drift for $(params.station) at $(params.time)"; fontsize=18, font=:bold)
+Label(fig[0, 1:nα], "Eastward drift for $(params.station) at $(params.t)"; fontsize=18, font=:bold)
 
 axs = Axis[]
 for (j, α) in enumerate(α_grid)

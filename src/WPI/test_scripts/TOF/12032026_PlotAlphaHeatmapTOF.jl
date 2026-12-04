@@ -54,7 +54,7 @@ mkpath(dirname(outfile))                     # JLD2 does not create folders
 params = (
     # station and field
     station = station,
-    time    = string(t),
+    t       = string(t),
     pdyn    = magnetic_field.pdyn,
     dst     = magnetic_field.dst,
     byimf   = magnetic_field.byimf,
@@ -108,7 +108,7 @@ valid  = @. isfinite(TOF) & (TOF > 0)
 crange = extrema(TOF[valid])
 
 fig = Figure(size=(700, 500))
-Label(fig[0, 1:nE], "Time-of-flight for $(params.station) at $(params.time)";
+Label(fig[0, 1:nE], "Time-of-flight for $(params.station) at $(params.t)";
       fontsize=18, font=:bold, tellwidth=false)
 
 axs = Axis[]

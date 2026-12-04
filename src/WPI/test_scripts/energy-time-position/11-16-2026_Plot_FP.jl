@@ -11,7 +11,7 @@ ref = LTPReference(params.station)
 fp_enu = fill(NaN, size(FP))
 
 for iΨ in Base.axes(FP, 5), iω in Base.axes(FP, 4), iμ in Base.axes(FP, 3), iE in Base.axes(FP, 2)
-    fp_enu[:, iE, iμ, iω, iΨ] .= FP_to_ENU(FP[:, iE, iμ, iω, iΨ], ref, params.time)
+    fp_enu[:, iE, iμ, iω, iΨ] .= FP_to_ENU(FP[:, iE, iμ, iω, iΨ], ref, params.t)
 end
 
 E_keV = collect(E_grid) ./ 1e3
@@ -36,7 +36,7 @@ fig_FP = Figure(size = (700, 350))
 ax_FP = Axis(fig_FP[1, 1];
     xlabel = "East [km]",
     ylabel = "North [km]",
-    title  = "Footpoints relative to $(params.station) at $(params.time) \n" *
+    title  = "Footpoints relative to $(params.station) at $(params.t) \n" *
        "$(length(percipitated))/$(length(east)) precipitated",
     aspect = DataAspect(),
 )

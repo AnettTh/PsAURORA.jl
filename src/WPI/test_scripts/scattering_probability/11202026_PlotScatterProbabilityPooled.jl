@@ -53,7 +53,7 @@ end
 fig = Figure(size=(700, 110 * 6 + 100))
 Label(
     fig[0, 1],
-    text="Probability of precipitation for $(params.station) at $(params.time)",
+    text="Probability of precipitation for $(params.station) at $(params.t)",
     tellwidth=false,
     fontsize=18,
     font=:bold,

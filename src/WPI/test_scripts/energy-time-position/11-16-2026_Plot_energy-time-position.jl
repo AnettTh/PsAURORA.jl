@@ -11,7 +11,7 @@ ref = LTPReference(params.station)
 fp_enu = fill(NaN, size(FP))
 
 for iΨ in Base.axes(FP, 5), iω in Base.axes(FP, 4), iμ in Base.axes(FP, 3), iE in Base.axes(FP, 2)
-    fp_enu[:, iE, iμ, iω, iΨ] .= FP_to_ENU(FP[:, iE, iμ, iω, iΨ], ref, DateTime(params.time))
+    fp_enu[:, iE, iμ, iω, iΨ] .= FP_to_ENU(FP[:, iE, iμ, iω, iΨ], ref, DateTime(params.t))
 end
 
 E_keV = collect(E_grid) ./ 1e3

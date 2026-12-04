@@ -47,7 +47,7 @@ mkpath(dirname(outfile))                     # JLD2 does not create folders
 params = (
     # station and field
     station = station,
-    time    = string(t),
+    t       = string(t),
     pdyn    = magnetic_field.pdyn,
     dst     = magnetic_field.dst,
     byimf   = magnetic_field.byimf,
@@ -103,7 +103,7 @@ ax = Axis(
     fig[1,1],
     xlabel="ω/Ωₑ",
     ylabel="α [°]",
-    title="Time-of-flight for $(params.station) station at $(params.time), E = $((params.E_eV) / 1e3) keV"
+    title="Time-of-flight for $(params.station) station at $(params.t), E = $((params.E_eV) / 1e3) keV"
 )
 sc = scatter!(ax, ωs[precipitated], αs[precipitated]; color=TOF[precipitated], colormap=:turbo)
 #hm = heatmap!(ax, ω_frac, α0_grid, TOF'; colormap=:turbo, colorrange=(2.5,4.3))

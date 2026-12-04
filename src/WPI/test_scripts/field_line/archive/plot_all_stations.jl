@@ -3,11 +3,12 @@ using WGLMakie
 using Bonito
 using Dates
 
+# TODO: This is outdated! Redo or remove
 ## Make magnetic field
 t = DateTime("2020-12-21T03:00:00")
 stations = [:tromso, :longyearbyen, :sodankyla]
 station_colors = ["#E69F00", "#CC79A7", "#F0E442"]
-tsyg = TsyganenkoMagneticField(LTPReference(stations[1]); time=t, r_limit=20RE)
+tsyg = TsyganenkoMagneticField(t; r_limit=20RE)
 
 ## Trace the field line from each reference point
 station_traces = []

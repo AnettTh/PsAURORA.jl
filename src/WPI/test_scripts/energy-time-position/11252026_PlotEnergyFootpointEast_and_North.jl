@@ -12,7 +12,7 @@ ref = LTPReference(params.station)
 fp_enu = fill(NaN, size(FP))
 
 for iΨ in Base.axes(FP, 5), iω in Base.axes(FP, 4), iμ in Base.axes(FP, 3), iE in Base.axes(FP, 2)
-    fp_enu[:, iE, iμ, iω, iΨ] .= FP_to_ENU(FP[:, iE, iμ, iω, iΨ], ref, params.time)
+    fp_enu[:, iE, iμ, iω, iΨ] .= FP_to_ENU(FP[:, iE, iμ, iω, iΨ], ref, params.t)
 end
 
 ## Everything below uses east and north as [E, μ, ω, Ψ₀], in km
@@ -69,7 +69,7 @@ for iμ in 1:nμ
     iμ > 1 && hideydecorations!(panel_axes[2, iμ]; grid=false)
 end
 
-Label(fig[0, 1:nμ + 1], "Footpoint offset from $(params.station) at $(params.time)";
+Label(fig[0, 1:nμ + 1], "Footpoint offset from $(params.station) at $(params.t)";
     fontsize=16, font=:bold, tellwidth=false)
 
 save("src/WPI/test_scripts/big_data/figures/11302026_EnergyFootpointEastNorth.png", fig)

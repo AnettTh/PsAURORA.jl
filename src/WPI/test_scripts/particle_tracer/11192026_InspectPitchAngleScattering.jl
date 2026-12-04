@@ -47,8 +47,8 @@ end
 
 # Drop the unfilled trailing entries of a stored trajectory
 function filled(r)
-    n = findlast(>(0), r.time)
-    return (position=r.position[1:n, :], time=r.time[1:n], α=r.α[1:n])
+    n = findlast(>(0), r.t)
+    return (position=r.position[1:n, :], t=r.t[1:n], α=r.α[1:n])
 end
 
 # Distance along the meridian through the magnetic equator, so the line and the
@@ -108,7 +108,7 @@ ax  = Axis(fig[1,1];
 for (i, r) in enumerate(results)
     isnothing(r) && continue
     f = filled(r)
-    lines!(ax, f.time, rad2deg.(f.α);
+    lines!(ax, f.t, rad2deg.(f.α);
         color = colors[i],
         label = "E=$(round(E_grid[i]/1e3, digits=1)) keV"
     )
@@ -135,12 +135,12 @@ ax  = Axis(fig[1,1];
     title  = "Pitch angle evolution, E = $(round(E_grid[i_one]/1e3, digits=1)) keV"
 )
 
-lines!(ax, f.time, rad2deg.(f.α))
+lines!(ax, f.t, rad2deg.(f.α))
 hlines!(ax, [losscone_angle(fieldline; hemisphere=:north, degrees=true)];
     color=:red, linestyle=:dash, label="Loss cone")
 
 axislegend(ax)
-xlims!(ax, 0, f.time[end])
+xlims!(ax, 0, f.t[end])
 
 isdefined(Main, :server) && close(server)
 server = Bonito.Server(Bonito.App(fig), "0.0.0.0", 8888)

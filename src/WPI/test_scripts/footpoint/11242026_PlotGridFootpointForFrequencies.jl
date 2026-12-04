@@ -45,7 +45,7 @@ for row in 1:n_rows, col in 1:n_cols
     col > 1      && hideydecorations!(panel_axes[row, col]; grid=false)
 end
 
-Label(fig[0, 1:n_cols + 1], "Footpoints relative to $(params.station) at $(params.time), α₀ = $(params.α0)°";
+Label(fig[0, 1:n_cols + 1], "Footpoints relative to $(params.station) at $(params.t), α₀ = $(params.α0)°";
     fontsize=16, font=:bold, tellwidth=false)
 
 

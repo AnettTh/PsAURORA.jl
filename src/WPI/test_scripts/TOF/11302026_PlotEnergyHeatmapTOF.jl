@@ -11,7 +11,7 @@ ax = Axis(
     fig[1,1],
     xlabel="ω/Ωₑ",
     ylabel="E [keV]",
-    title="Time-of-flight for $(params.station) at $(params.time))"
+    title="Time-of-flight for $(params.station) at $(params.t))"
 )
 TOF_used = TOF[:, 1, :, 1]      # assumed [E, ω]
 
@@ -25,7 +25,7 @@ crange = extrema(filter(>(0), vec(TOF[:, 1:nα, :, 1])))
 
 ##
 fig = Figure(size=(1000, 400))
-Label(fig[0, 1:nα], "Time-of-flight for $(params.station) at $(params.time)"; fontsize=18, font=:bold)
+Label(fig[0, 1:nα], "Time-of-flight for $(params.station) at $(params.t)"; fontsize=18, font=:bold)
 
 axs = Axis[]
 for (j, α) in enumerate(α_grid)

@@ -29,7 +29,7 @@ fig_E = Figure(size=(500, 300))
 ax = Axis(fig_E[1, 1];
     xlabel = "East [km]",
     ylabel = "North [km]",
-    title  = "Footpoints relative to $(params.station) at $(params.time)\n" *
+    title  = "Footpoints relative to $(params.station) at $(params.t)\n" *
              "E = $(round(E_grid[iE] / 1e3, digits=1)) keV, α₀ = $(params.α0)°",
     aspect = DataAspect(),
 )

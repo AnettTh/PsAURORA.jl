@@ -86,7 +86,7 @@ params = (
     lat_deg          = ref.lat_deg,
     lon_deg          = ref.lon_deg,
     alt_m            = ref.alt_m,
-    time             = string(t),
+    t                = string(t),
     pdyn             = pdyn,
     dst              = dst,
     byimf            = byimf,
@@ -117,7 +117,7 @@ jldsave(name;
 reference = LTPReference(params.station)
 fp_enu = fill(NaN, size(FP))
 for iΨ in axes(FP, 4), iα in axes(FP, 3), iE in axes(FP, 2)
-    fp_enu[:, iE, iα, iΨ] .= FP_to_ENU(FP[:, iE, iα, iΨ], LTPReference(params.station), DateTime(params.time))
+    fp_enu[:, iE, iα, iΨ] .= FP_to_ENU(FP[:, iE, iα, iΨ], LTPReference(params.station), DateTime(params.t))
 end
 
 
@@ -173,7 +173,7 @@ Colorbar(fig[1:n_rows, n_cols + 1], scs; label = "E [keV]")
 
 config_info = join([
     "Coorinates: $(LTPReference(params.station).lat_deg)°, $(LTPReference(params.station).lon_deg)°",
-    "Time: $(params.time)",
+    "Time: $(params.t)",
     "",
     "pdyn = $(params.pdyn) nPa",
     "Dst = $(params.dst) nT",

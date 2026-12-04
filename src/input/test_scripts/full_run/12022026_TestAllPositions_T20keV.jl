@@ -127,7 +127,7 @@ for ik in filled
             dx_km_requested = S.dx_km_requested,
             dx_window = S.dx_window,
             α_deg = S.α_deg,
-            station, time = string(t),
+            station, time = string(t),      # TODO: Change this??
             p_distribution, E_max,
             table_params = F.params,       # only if you added params to InputFluxTable
         )
