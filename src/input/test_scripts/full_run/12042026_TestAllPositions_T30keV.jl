@@ -7,17 +7,12 @@ using JLD2
 simulation_filename = "src/WPI/data/11-26-2026/energy-time-position.jld2"
 
 # Parent folder for the result, one folder per window
-result_folder = "data/12032026"
+result_folder = "data/12042026"
 mkpath(result_folder)
-
-# Where to put the figures
-figure_folder = "src/input/test_scripts/full_run/figures/12032026"
-mkpath(figure_folder)
-
 
 ## Define time and position of the simulation
 station = :sodankyla
-ref = LTPReference(station)
+ref = LTPReference(:sodankyla)
 t = DateTime("2020-12-21T02:00:00")
 
 
@@ -29,7 +24,7 @@ fieldline = StationFieldLine(magnetic_field, ref, t)
 density_model = DentonDensity(fieldline)
 p_distribution = (
     N=electron_density(density_model, fieldline.position_eq),
-    T_parallel=10e3,    # ONLY CHANGE MADE FROM PREVIOUS RUN
+    T_parallel=30e3,    # ONLY CHANGE MADE FROM PREVIOUS RUN
     A=0.0,
     Δ=0.0,
     r=2.0,
@@ -141,55 +136,3 @@ for ik in filled
 end
 
 @show failed
-
-
-## Find the run folders (each has a run_info.jld2)
-run_names = [d for d in sort(readdir(result_folder))
-             if isfile(joinpath(result_folder, d, "run_info.jld2"))]
-@show run_names
-
-## Pass 1: one colour range for the input flux, shared by all runs
-# Same quantity as plot_input!: differential flux per eV per sr for the selected beam
-beams = 1
-flux_max = 0.0
-for name in run_names
-    Ie = load_Ie_top(joinpath(result_folder, name))
-    Ω  = 2π * abs(Ie.μ_lims[beams + 1] - Ie.μ_lims[beams])
-    f  = Ie.Ietop[beams, :, :] ./ Ω ./ Ie.ΔE'            # [t, E]
-    flux_max = max(flux_max, maximum(f))
-end
-input_colorrange = (flux_max / 1e2, flux_max)             # two decades; adjust to taste
-@show input_colorrange
-
-## Pass 2: one figure per run
-for name in run_names
-    run_folder = joinpath(result_folder, name)
-    try
-        info = load(joinpath(run_folder, "run_info.jld2"))
-
-        fig = Figure(size=(1100, 350))
-        Label(fig[0, 1:5],
-            "Input flux Iₑ(α=$(info["α_deg"])°, dx=$(round(info["dx_km_requested"], digits=2)) km, E, t) " *
-            "at $(info["station"]) $(info["time"])",
-            fontsize=20, font=:bold)
-
-        volume_excitation = load_volume_excitation(run_folder)
-        ax1 = Axis(fig[1, 1], xlabel="time [s]", ylabel="height [km]", title="Volume excitation rate")
-        hm1 = plot_excitation!(ax1, volume_excitation)
-        Colorbar(fig[1, 2], hm1; label="Excitation rate")
-
-        column_excitation = load_column_excitation(run_folder)
-        ax2 = Axis(fig[1, 3], xlabel="time [s]", ylabel="", title="Column excitation rate")
-        plot_column_excitation!(ax2, column_excitation)
-        axislegend(ax2; position=:lt)
-
-        Ie_top = load_Ie_top(run_folder)
-        ax3 = Axis(fig[1, 4], xlabel="time [s]", ylabel="Energy [keV]", title="Input flux")
-        hm3 = plot_input!(ax3, Ie_top; beams=beams, colorrange=input_colorrange, lowclip=:black)
-        Colorbar(fig[1, 5], hm3; label="Flux [e⁻/m²/s/eV/sr]")
-
-        save(joinpath(figure_folder, name * ".png"), fig)
-    catch e
-        @warn "Figure failed for $name" exception=(e, catch_backtrace())
-    end
-end

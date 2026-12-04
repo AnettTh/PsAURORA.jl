@@ -1,6 +1,13 @@
 using CairoMakie
 using Printf
 
+runs = [
+    (folder="data/12032026_T10keV/window1_dx0.38_a1.5", dx=0.38, α=1.5),
+    (folder="data/12032026_T10keV/window2_dx0.8_a1.5",  dx=0.8,  α=1.5),
+    (folder="data/12032026_T10keV/window3_dx1.22_a1.5", dx=1.22, α=1.5),
+    (folder="data/12032026_T10keV/window4_dx1.64_a1.5", dx=1.64, α=1.5),
+    (folder="data/12032026_T10keV/window5_dx2.06_a1.5", dx=2.06, α=1.5)
+]
 
 ##
 fig = Figure(size=(600, 400))
@@ -17,7 +24,7 @@ for (i, run) in enumerate(runs)
     lines!(ax, ce.t, ratio; color=colors[i], linewidth=2, label="dx = $(run.dx) km")
 end
 axislegend(ax; position=:lt)
-save("src/input/test_scripts/full_run/figures/12032026/EmissionRatio.png", fig)
+save("src/input/test_scripts/full_run/figures/12032026_10keV/EmissionRatio.png", fig)
 
 ## Animate ratio as a function of position as time passes
 ces = [load_column_excitation(run.folder) for run in runs]
@@ -45,7 +52,7 @@ text!(ax, 0.02, 0.96; text=t_text, space=:relative, align=(:left, :top))
 xlims!(ax, minimum(dx) - 0.2, maximum(dx) + 0.2)
 ylims!(ax, ylo - pad, yhi + pad)
 
-record(fig, "src/input/test_scripts/full_run/figures/12032026/EmissionRatio.gif",
+record(fig, "src/input/test_scripts/full_run/figures/12032026_10keV/EmissionRatio.gif",
        eachindex(ts); framerate=5) do k
     good = isfinite.(ratio[:, k])
     pts[]    = Point2f.(dx[good], ratio[good, k])
