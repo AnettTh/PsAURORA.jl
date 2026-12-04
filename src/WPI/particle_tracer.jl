@@ -54,9 +54,9 @@ of the particle `φ0` can also be specified.
 
 # Returns
 
-- If the trajectroy is stored, a named tuple containing `position`, `velocity`, `time`, `α`,
-  `footpoint`, if not, only the time-of-flight `time` and the position of impact with the
-  ionsophere, `footpoint`, as well as the pitch-angle at the footpoint `α_footpoint` is
+- If the trajectroy is stored, a named tuple containing `position`, `velocity`, `t`, `α`,
+  `FP`, if not, only the time-of-flight `time` and the position of impact with the
+  ionsophere, `FP`, as well as the pitch-angle at the footpoint `α_FP` is
   returned. Also returns number of bounces conducted, if counting, else this is just an
   empty variable.
 
@@ -264,20 +264,20 @@ function boris_mover(
                         return (
                             position=r_array[1:i-1, :],
                             velocity=v_array[1:i-1, :],
-                            time=t_array[1:i-1] .- t_start,
+                            t=t_array[1:i-1] .- t_start,
                             α=α_array[1:i-1],
                             E=E_array[1:i-1],
-                            footpoint=nothing,
-                            α_footpoint=nothing,
-                            E_footpoint=nothing,
+                            FP=nothing,
+                            α_FP=nothing,
+                            E_FP=nothing,
                             n_bounces=count_bounces ? n_bounces : nothing,
                         )
                     else
                         return (
-                            time=t_current - t_start,
-                            footpoint=nothing,
-                            α_footpoint=nothing,
-                            E_footpoint=nothing,
+                            t=t_current - t_start,
+                            FP=nothing,
+                            α_FP=nothing,
+                            E_FP=nothing,
                             n_bounces=count_bounces ? n_bounces : nothing,
                         )
                     end
@@ -329,34 +329,34 @@ function boris_mover(
             b̂_fp, _, _, _ = magnetic_basis(particle.magnetic_field(Cartesian(x, y, z)))
             v_mag_fp = sqrt(vx^2 + vy^2 + vz^2)
             v_par_fp = vx*b̂_fp[1] + vy*b̂_fp[2] + vz*b̂_fp[3]
-            α_footpoint = acos(clamp(abs(v_par_fp) / v_mag_fp, 0, 1.0))
+            α_FP = acos(clamp(abs(v_par_fp) / v_mag_fp, 0, 1.0))
 
             # Find the current energy
             if particle.γ == 1.0
-                E_footpoint = (0.5 * mₑ * v_mag_fp^2) / abs(qₑ)
+                E_FP = (0.5 * mₑ * v_mag_fp^2) / abs(qₑ)
             else
-                γ_footpoint = 1 / sqrt(1 - (v_mag_fp / c₀)^2)
-                E_footpoint = ((γ_footpoint - 1) * mₑ * c₀^2) / abs(qₑ)
+                γ_FP = 1 / sqrt(1 - (v_mag_fp / c₀)^2)
+                E_FP = ((γ_FP - 1) * mₑ * c₀^2) / abs(qₑ)
             end
 
             if store_trajectory
                 return (
                     position=r_array[1:i, :],
                     velocity=v_array[1:i, :],
-                    time=t_array[1:i] .- t_start,
+                    t=t_array[1:i] .- t_start,
                     α=α_array[1:i],
                     E=E_array[1:i],
-                    footpoint=(x, y, z),
-                    α_footpoint=α_footpoint,
-                    E_footpoint=E_footpoint,
+                    FP=(x, y, z),
+                    α_FP=α_FP,
+                    E_FP=E_FP,
                     n_bounces=count_bounces ? n_bounces : nothing,
                 )
             else
                 return (
-                    time=t_current - t_start,
-                    footpoint=(x, y, z),
-                    α_footpoint=α_footpoint,
-                    E_footpoint=E_footpoint,
+                    t=t_current - t_start,
+                    FP=(x, y, z),
+                    α_FP=α_FP,
+                    E_FP=E_FP,
                     n_bounces=count_bounces ? n_bounces : nothing,
                 )
             end
@@ -372,20 +372,20 @@ function boris_mover(
         return (
             position=r_array,
             velocity=v_array,
-            time=t_array .- t_start,
+            t=t_array .- t_start,
             α=α_array,
             E=E_array,
-            footpoint=nothing,
-            α_footpoint=nothing,
-            E_footpoint=nothing,
+            FP=nothing,
+            α_FP=nothing,
+            E_FP=nothing,
             n_bounces=count_bounces ? n_bounces : nothing,
         )
     else
         return (
-            time=t_current - t_start,
-            footpoint=nothing,
-            α_footpoint=nothing,
-            E_footpoint=nothing,
+            t=t_current - t_start,
+            FP=nothing,
+            α_FP=nothing,
+            E_FP=nothing,
             n_bounces=count_bounces ? n_bounces : nothing,
         )
     end
