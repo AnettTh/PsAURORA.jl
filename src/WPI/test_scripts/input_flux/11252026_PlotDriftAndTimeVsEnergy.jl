@@ -5,7 +5,6 @@ using Statistics
 using LinearAlgebra
 
 ## Load and select the pitch angle
-#data = load("src/WPI/data/11-25-2026/energy-time-position.jld2")
 data = load("src/WPI/data/11-26-2026/energy-time-position.jld2")
 
 
@@ -57,8 +56,9 @@ function fit_poly(x, y, deg)
     return xi -> sum(c[k+1] * s(xi)^k for k in 0:deg)
 end
 
+# TODO: Decide on the degree of the fit
 ## Make polynomial fit
-dx_fit = fit_poly(E_keV, dx_med, 3)
+dx_fit = fit_poly(E_keV, dx_med,  3)
 tmin_fit = fit_poly(E_keV, t_min, 3)
 tq01_fit = fit_poly(E_keV, t_q01, 3)
 tq05_fit = fit_poly(E_keV, t_q05, 3)

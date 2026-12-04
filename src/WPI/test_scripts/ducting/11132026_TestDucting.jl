@@ -3,6 +3,7 @@ using CairoMakie
 using ProgressMeter
 using Dates
 
+# TODO: Rerun with corrected WPI, archive the old ones
 ## Define method
 duct_enhancement = 0.5
 station = :sodankyla

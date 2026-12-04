@@ -3,6 +3,7 @@ using CairoMakie
 using ProgressMeter
 using Dates
 
+# TODO: Rerun with corrected TOF, archive old one
 ## Define model
 duct_enhancement = 0.0
 station = :sodankyla

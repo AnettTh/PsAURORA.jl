@@ -21,7 +21,7 @@ ref = LTPReference(station)
 fieldline = StationFieldLine(magnetic_field, ref, t)
 
 ## Define the particles
-α0 = 1.5
+α0 = 10.0
 μ0 = -cos(deg2rad(α0))
 E_list = [7e3, 15e3, 30e3, 40e3]
 particles = [ParticleState(E, μ0, fieldline) for E in E_list]
@@ -88,8 +88,8 @@ end
 
 xlims!(panel_axes[1, 1], 0.0, 1.5)
 xlims!(panel_axes[1, 2], 0.0, 1.5)
-ylims!(panel_axes[1, 1], -0.2, 0.8)
-ylims!(panel_axes[2, 1], -0.2, 0.8)
+ylims!(panel_axes[1, 1], -0.8, 1.2)
+ylims!(panel_axes[2, 1], -0.8, 1.2)
 
 #legend_elements = [LineElement(color=colors[mod1(k, length(colors))], linewidth=2)
 #                   for k in eachindex(E_list)]
@@ -99,5 +99,4 @@ ylims!(panel_axes[2, 1], -0.2, 0.8)
 #Legend(fig[1:n_rows, n_cols + 1], legend_elements, legend_labels, "Energy"; framevisible=false)
 rowgap!(fig.layout, 10)
 colgap!(fig.layout, 30)
-
-#save("src/WPI/test_scripts/energy/figures/11262026_EnergyEvolution.png", fig)
+save("src/WPI/test_scripts/energy/figures/11262026_EnergyEvolution_α$(α0).png", fig)

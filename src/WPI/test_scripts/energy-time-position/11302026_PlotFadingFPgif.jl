@@ -5,8 +5,6 @@ using Dates
 using CairoMakie
 using Printf
 
-#@load "src/WPI/data/11-16-2026/energy-time-position.jld2"
-#@load "src/WPI/data/11-25-2026/energy-time-position.jld2"
 @load "src/WPI/data/11-26-2026/energy-time-position.jld2"
 
 ##

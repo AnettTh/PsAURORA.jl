@@ -2,6 +2,7 @@ using AURORA
 using CairoMakie
 using Dates
 
+# TODO: Remake with correct WPI, archive the old
 ## Define method
 duct_enhancement = 0.0
 station = :sodankyla

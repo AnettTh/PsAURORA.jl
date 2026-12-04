@@ -3,8 +3,6 @@ using JLD2
 using Dates
 using CairoMakie
 
-#@load "src/WPI/data/11-13-2026/energy-time-position.jld2"
-#@load "src/WPI/data/11-25-2026/energy-time-position.jld2"
 @load "src/WPI/data/11-26-2026/energy-time-position.jld2"
 
 ##

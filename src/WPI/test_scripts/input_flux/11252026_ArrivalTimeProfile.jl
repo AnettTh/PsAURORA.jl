@@ -5,7 +5,6 @@ using Statistics
 using LinearAlgebra
 
 ## Load and select the pitch angle
-#data = load("src/WPI/data/11-25-2026/energy-time-position.jld2")
 data = load("src/WPI/data/11-26-2026/energy-time-position.jld2")
 
 ## Get the data and reshape it
