@@ -1,5 +1,3 @@
-using AURORA
-using AURORA; mₑ, eV_in_J, c₀
 using QuadGK
 using LinearAlgebra
 using Roots

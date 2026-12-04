@@ -1,5 +1,4 @@
-using AURORA; dipole_field
-using LinearAlgebra: norm, dot, cross
+using LinearAlgebra
 using StaticArrays
 
 

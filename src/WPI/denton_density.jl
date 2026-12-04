@@ -1,6 +1,3 @@
-using AURORA
-using CairoMakie
-
 # Bin centers
 L_centers = [3.5, 3.9, 4.4, 4.9, 5.5, 6.2, 7.0, 7.8]
 

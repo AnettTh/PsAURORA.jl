@@ -4,7 +4,6 @@ using Dates
 using WGLMakie
 using Bonito
 
-#@load "src/WPI/data/11-16-2026/energy-time-position.jld2"
 @load "src/WPI/data/11-26-2026/energy-time-position.jld2"
 
 ref = LTPReference(params.station)

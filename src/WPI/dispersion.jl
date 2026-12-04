@@ -1,5 +1,3 @@
-using AURORA
-
 """
     dispersion_relation_whistler_branch(ω, θ, ω_pe, Ω_e)
 

@@ -1,4 +1,3 @@
-using AURORA
 using LinearAlgebra
 
 # Density models for plasma electron number density along field lines.

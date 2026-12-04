@@ -1,6 +1,3 @@
-using AURORA
-using ProgressMeter
-
 """
     boris_mover(
     particle::ParticleState;

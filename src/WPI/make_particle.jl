@@ -1,6 +1,3 @@
-using AURORA
-using AURORA; z_ionosphere, mₑ, RE, BE
-
 """
     ParticleState{F<:Function}
 

@@ -1,4 +1,3 @@
-using AURORA
 using StaticArrays
 
 # Models for defining waves intearcting with the particles.

@@ -1,4 +1,3 @@
-using AURORA
 using LinearAlgebra
 
 """

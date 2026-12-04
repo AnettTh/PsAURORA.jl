@@ -1,6 +1,4 @@
-using AURORA
 using Geodesy
-using PythonCall
 using Dates
 
 #-------------------------------------Coordinate types--------------------------------------
