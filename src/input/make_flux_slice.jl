@@ -8,8 +8,9 @@ representing the eastward drift of particles in a patch.
 - `E_keV`: Energy bin centres [keV] of length nE.
 - `t`: Time grid [s], measured from first arriving particle.
 - `I`: [E, t], flux per energy bin
-- `dx_km`: Eastward drift position requested [km].
+- `dx_km_requested`: Eastward drift position requested [km].
 - `dx_window`: Edges of the window [km].
+- `α_deg_requested`: Requested equatorial pitch angles, used for the Maxwellian [°].
 - `α_deg`: Equatorial pitch angles, used for the Maxwellian [°].
 """
 struct FluxSlice
@@ -48,24 +49,28 @@ function FluxSlice(F::InputFluxTable, dx_km_requested, α_deg_requested)
     )
 end
 
-
-# Flux at energy E_keV and time t (t = 0 is the first arrival in the data)
-function flux_at_E_t(S::FluxSlice, E_keV, t; per_keV=false)
-    # Check if the requested energy and time is contained in the slice
-    (S.E_keV_edges[1] ≤ E_keV < S.E_keV_edges[end]) || return 0.0
-    t < S.t[1] && return 0.0
-
-    # Find the corresponding index to the requested energy and time
-    iE = searchsortedlast(S.E_keV_edges, E_keV)
-    it = min(searchsortedlast(S.t, t), length(S.t))
-
-    # Return the value for the flux, either per keV, or for the entire energy bin
-    Φ = S.I[iE, it]
-    return per_keV ? Φ / (S.E_keV_edges[iE+1] - S.E_keV_edges[iE]) : Φ
+# Functions for finding values in the flux matrix
+function find_dx_window_index(F::InputFluxTable, dx_km)
+    for k in 1:length(F.dx_edges)-1
+        if F.dx_edges[k] ≤ dx_km < F.dx_edges[k+1]
+            return k
+        end
+    end
+    return 0    # TODO: Return NaN if outside the grid?
 end
+
+function find_pitch_angle_index(F::InputFluxTable, α_deg)
+    iμ = argmin(abs.(F.α .- α_deg))
+    isapprox(F.α[iμ], α_deg) || error(
+        "α = $(α_deg)° is not in the table, available: $(F.α)°"
+    )
+    return iμ
+end
+
 
 function Base.show(io::IO, S::FluxSlice)
     print(
+        io,
         "FluxSlice(dx ∈ $(round.(S.dx_window, digits=3)) km, " *
         "α₀ = $(S.α_deg)°, $(length(S.E_keV)) energies × $(length(S.t)) times)"
     )
