@@ -1,8 +1,9 @@
 using JLD2
 using Statistics
+using Dates
 
 """
-    IntputFluxTable
+    InputFluxTable
 
 Table of electron number flux `Iₑ[E, t, dx, μ]` in e⁻/m²/s/eV/sr per energy bin
 
@@ -12,10 +13,12 @@ Table of electron number flux `Iₑ[E, t, dx, μ]` in e⁻/m²/s/eV/sr per energ
 - `E_keV`: Energy bin centres [keV] of length nE.
 - `t`: Time grid [s], measured from first arriving particle.
 - `dx_edges`: Eastward drift window edges [km], length ndx + 1.
-- `α_deg`: Equatorial pitch angles, used for the Maxwellian [°].
+- `α`: Equatorial pitch angles, used for the Maxwellian [°].
 - `I`: Electron flux matrix Iₑ(E, t, dx, μ) [e⁻/m²/s/eV/sr].
 - `dx_E`: Fitted drift at each energy centre [km].
 - `t0_E`: Fitted onset time at each energy centre [s].
+- `data_params`:
+- `flux_params`:
 """
 struct InputFluxTable
     E_keV_edges::Vector{Float64}
@@ -26,7 +29,8 @@ struct InputFluxTable
     I::Array{Float64, 4}
     dx_E::Matrix{Float64}       # [E, μ]
     t0_E::Matrix{Float64}       # [E, μ]
-    params::NamedTuple
+    data_params::NamedTuple
+    flux_params::NamedTuple
 end
 
 # Makes drift and onset curves for the simulation data using method of least squares
@@ -63,15 +67,6 @@ function polynomial_fit(x, y, degree)
     return polynomial
 end
 
-function quantile_per_energy(values, E_values, E_grid, q)
-    result = fill(NaN, length(E_grid))
-    for (iE, E_i) in enumerate(E_grid)
-        samples = values[E_values .== E_i]
-        isempty(samples) && continue
-        result[iE] = quantile(samples, q)
-    end
-    return result
-end
 
 function global_time_reference(data)
     TOF = data["TOF"]
@@ -79,31 +74,57 @@ function global_time_reference(data)
     return minimum(TOF[valid])
 end
 
-function load_drift_and_onset(data; iα=1, onset=:min, degree=3, t_ref=nothing)
+function load_drift_and_onset(data; iα=1, q_t=0.0, q_dx=0.0, degree=3, t_ref=nothing)
 
     # Load and shape the data needed
     E_keV = data["E_grid"] ./ 1e3
 
     TOF_all = data["TOF"][:, iα, :, :]
-    east_all = data["fp_enu"][1, :, iα, :, :]
-    E_all = repeat(E_keV, 1, size(east_all, 2), size(east_all, 3))
+    FP_all  = data["FP"]
+    # Reference station and time for the SM → ENU conversion
+    params = data["params"]
+    ref    = LTPReference(params.station)
+    t_sim  = DateTime(params.t)
 
-    # Keep only precipitated cases, prepare correct variables
-    valid = @. isfinite(east_all) & isfinite(TOF_all) & (TOF_all > 0)
+    # East component of every footpoint, relative to the station [m]
+    n_E = size(FP_all, 2)
+    n_ω = size(FP_all, 4)
+    n_Ψ = size(FP_all, 5)
+    east_all = fill(NaN, n_E, n_ω, n_Ψ)
+
+    for iΨ in 1:n_Ψ
+        for iω in 1:n_ω
+            for iE in 1:n_E
+                fp  = FP_all[:, iE, iα, iω, iΨ]
+                enu = FP_to_ENU(fp, ref, t_sim)     # returns NaNs if fp has NaNs
+                east_all[iE, iω, iΨ] = enu[1]
+            end
+        end
+    end
+
     t0_global = isnothing(t_ref) ? global_time_reference(data) : t_ref
 
-    t = TOF_all[valid] .- t0_global #minimum(TOF_all[valid])
+    dx_border = fill(NaN, n_E)
+    t_onset   = fill(NaN, n_E)
 
-    dx = east_all[valid] ./ 1e3
-    E = E_all[valid]
+    for iE in 1:n_E
+        # Precipitated samples at this energy (over all ω, Ψ0)
+        east_E = east_all[iE, :, :]
+        TOF_E  = TOF_all[iE, :, :]
+        valid  = @. isfinite(east_E) & isfinite(TOF_E) & (TOF_E > 0)
 
-    q = onset == :min ? 0.0 : onset == :q01 ? 0.01 : onset == :q05 ? 0.05 :
-        throw(ArgumentError("onset must be :min, :q01 or :q05"))
+        if !any(valid)
+            continue
+        end
 
-    dx_median = quantile_per_energy(dx, E, E_keV, 0.5)
-    t_onset = quantile_per_energy(t, E, E_keV, q)
+        dx_samples = east_E[valid] ./ 1e3          # [km]
+        t_samples  = TOF_E[valid] .- t0_global     # [s]
 
-    return polynomial_fit(E_keV, dx_median, degree), polynomial_fit(E_keV, t_onset, degree)
+        dx_border[iE] = quantile(dx_samples, q_dx)
+        t_onset[iE]   = quantile(t_samples, q_t)
+    end
+
+    return polynomial_fit(E_keV, dx_border, degree), polynomial_fit(E_keV, t_onset, degree)
 end
 
 # Find the maxwellian number flux in an energy bin, given some pitch angle μ
@@ -123,12 +144,12 @@ end
 # Build the input flux table
 function build_input_flux(
     file,
-    E_grid,
-    n_E,
-    distribution_params;
+    flux_params;
     α_deg_use=nothing,
-    onset=:min,
+    q_t=0.0,
+    q_dx=0.0,
     degree=2,
+    n_E=150,
     n_t=100,
     n_dx=10,
     t_grid=nothing,
@@ -137,7 +158,7 @@ function build_input_flux(
 )
     # Get the pitch angles from the data, or use the requested ones
     data = load(file)
-    α_deg_simulated = collect(data["α_grid"])
+    α_deg_simulated = collect(data["α0_grid"])
     α_deg_grid = isnothing(α_deg_use) ? α_deg_simulated : Float64.(vec([α_deg_use;]))
 
     # Check that all requested angles exists in the data
@@ -150,9 +171,8 @@ function build_input_flux(
     # Use one common reference time for the entire distribution
     t_ref = global_time_reference(data)
 
-    # TODO: Get this also from the data?
     # Get the centers of the energy bins
-    E_keV_edges = collect(range(E_grid[1], E_grid[end]; length=n_E+1)) ./ 1e3
+    E_keV_edges = collect(range(data["E_grid"][1], data["E_grid"][end]; length=n_E+1)) ./ 1e3
     E_centers_keV = (0.5 .* (E_keV_edges[1:end-1] .+ E_keV_edges[2:end]))
 
     # Get the fits for dx and t0 for all values of α
@@ -168,7 +188,8 @@ function build_input_flux(
         dx_fit, t0_fit = load_drift_and_onset(
             data;
             iα=iα,
-            onset=onset,
+            q_t=q_t,
+            q_dx=q_dx,
             degree=degree,
             t_ref=t_ref
         )
@@ -190,7 +211,7 @@ function build_input_flux(
         dx_edges = range(minimum(dx_E), nextfloat(maximum(dx_E)); length=n_dx + 1)
     end
 
-    nt, ndx, nμ = length(t_grid), length(dx_edges) - 1, length(α_deg_grid)
+    nt, ndx = length(t_grid), length(dx_edges) - 1
     I = zeros(n_E, nt, ndx, nμ)
 
     for iμ in 1:nμ, iE in 1:n_E
@@ -198,7 +219,7 @@ function build_input_flux(
             E_keV_edges[iE] * 1e3,
             E_keV_edges[iE+1] * 1e3,
             deg2rad(α_deg_grid[iμ]),
-            distribution_params
+            flux_params
         )
 
         # Check which dx-window this is within
@@ -211,7 +232,7 @@ function build_input_flux(
 
         ik == 0 && continue
 
-        # Check if the energy is inside the time-gaussian_spectrum
+        # Flux is on from the time of onset
         for it in 1:nt
             if t_grid[it] ≥ t0_E[iE, iμ]
                 I[iE, it, ik, iμ] = Φ
@@ -234,11 +255,12 @@ function build_input_flux(
         dx_E,
         t0_E,
         data["params"],
+        flux_params,
     )
 end
 
 # Save, load and search the input flux table
-function save_input_flux(inputflux_file, F::InputFluxTable, params)
+function save_input_flux(inputflux_file, F::InputFluxTable)
     mkpath(dirname(inputflux_file))
     jldsave(
         inputflux_file;
@@ -250,7 +272,8 @@ function save_input_flux(inputflux_file, F::InputFluxTable, params)
         I=F.I,
         dx_E=F.dx_E,
         t0_E=F.t0_E,
-        params,
+        data_params=F.data_params,
+        flux_params=F.flux_params,
     )
 end
 
@@ -266,52 +289,11 @@ function load_input_flux(file)
         d["I"],
         d["dx_E"],
         d["t0_E"],
-        d["params"],
+        d["data_params"],
+        d["flux_params"],
     )
 end
 
-
-# Functions for finding values in the flux matrix
-function find_dx_window_index(F::InputFluxTable, dx_km)
-    for k in 1:length(F.dx_edges)-1
-        if F.dx_edges[k] ≤ dx_km < F.dx_edges[k+1]
-            return k
-        end
-    end
-    return 0    # TODO: Return NaN if outside the grid?
-end
-
-function find_pitch_angle_index(F::InputFluxTable, α_deg)
-    return argmin(abs.(F.α .- α_deg))   # TODO: This is kinda sketchy??
-end
-
-function flux_slice(F::InputFluxTable, dx_km, α_deg)
-    ik = find_dx_window_index(F, dx_km)
-
-    # Return zero if outside the valid range
-    ik == 0 && return zeros(length(F.E_keV), length(F.t))
-
-    iμ = find_pitch_angle_index(F, α_deg)
-    return F.I[:, :, ik, iμ]
-end
-
-
-function flux_at_dx_α(F::InputFluxTable, E_keV, t, dx_km, α_deg)
-    # Outside the energy range or before the first time step: no flux
-    (F.E_keV_edges[1] ≤ E_keV < F.E_keV_edges[end]) || return 0.0
-    t < F.t[1] && return 0.0
-
-    # Find the indices
-    ik = find_dx_window_index(F, dx_km)
-    ik == 0 && return 0.0
-    iμ = find_pitch_angle_index(F, α_deg)
-
-    # Get the corresponding values for energy and time
-    iE = searchsortedlast(F.E_keV_edges, E_keV)
-    it = min(searchsortedlast(F.t, t), length(F.t))
-
-    return F.I[iE, it, ik, iμ]
-end
 
 # One-line version, used inside containers and other printouts
 function Base.show(io::IO, F::InputFluxTable)
