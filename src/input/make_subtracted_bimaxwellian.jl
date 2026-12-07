@@ -74,3 +74,71 @@ function compute_Nj(M, a_par, a_perp, α_LC, Δ, N, r)
 
     return Njs, vdjs, a_par_js, a_perp_js
 end
+
+
+struct SubtractedBiMaxwellian
+    # Parameters
+    N::Float64              # density [m⁻³]
+    T_parallel::Float64     # parallel temperature [eV]
+    A::Float64              # temperature anisotropy, T_perp / T_parallel - 1
+    α_lc::Float64           # loss-cone angle [rad]
+    Δ::Float64              # depth of the loss-cone subtraction, 0 ≤ Δ ≤ 1
+    r::Float64              # width factor for the subtracted Maxwellians
+    M::Int                  # number of subtracted Maxwellians on each side of j = 0
+
+    # Precomputed from the parameters
+    a_parallel::Float64     # parallel thermal speed [m/s]
+    a_perp::Float64         # perpendicular thermal speed [m/s]
+    v_dj::Vector{Float64}   # drift velocities of the subtracted Maxwellians [m/s]
+    aj_parallel::Vector{Float64}
+    aj_perp::Vector{Float64}
+    Njs::Vector{Float64}    # weights of the subtracted Maxwellians
+
+    function SubtractedBiMaxwellian(; N, T_parallel, A, α_lc, Δ, r, M)
+        # Check the parameters once
+        N > 0          || error("N must be positive, got $N")
+        T_parallel > 0 || error("T_parallel must be positive, got $T_parallel")
+        A > -1         || error("A must be > -1 (T_perp > 0), got $A")
+        0 ≤ Δ ≤ 1      || error("Δ must be between 0 and 1, got $Δ")
+        M ≥ 1          || error("M must be at least 1, got $M")
+
+        # Thermal speeds
+        a2_parallel = 2 * T_parallel * eV_in_J / mₑ
+        a_parallel  = sqrt(a2_parallel)
+        a2_perp     = a2_parallel * (A + 1)
+        a_perp      = sqrt(a2_perp)
+
+        # Subtracted Maxwellians: drift velocities, widths and weights
+        Njs, v_dj, aj_parallel, aj_perp = compute_Nj(M, a_parallel, a_perp, α_lc, Δ, N, r)
+
+        new(
+            Float64(N), Float64(T_parallel), Float64(A), Float64(α_lc), Float64(Δ),
+            Float64(r), Int(M),
+            a_parallel, a_perp,
+            collect(Float64, v_dj), collect(Float64, aj_parallel),
+            collect(Float64, aj_perp), collect(Float64, Njs),
+        )
+    end
+end
+
+# Evaluate the distribution at one point (v_parallel, v_perp) [m/s]
+function (f::SubtractedBiMaxwellian)(v_parallel, v_perp)
+    # Background bi-Maxwellian f0
+    prefactor = f.N / (π^(3/2) * f.a_perp^2 * f.a_parallel)
+    f0 = prefactor * exp(-v_parallel^2 / f.a_parallel^2) * exp(-v_perp^2 / f.a_perp^2)
+
+    # Sum of the subtracted Maxwellians f̂
+    f_hat = 0.0
+    for j in eachindex(f.v_dj)
+        if iszero(f.Njs[j])
+            continue
+        end
+        ajpa = f.aj_parallel[j]
+        ajpe = f.aj_perp[j]
+        f_hat += f.Njs[j] / (π^(3/2) * ajpe^2 * ajpa) *
+                 exp(-(v_parallel - f.v_dj[j])^2 / ajpa^2) *
+                 exp(-v_perp^2 / ajpe^2)
+    end
+
+    return f0 - f_hat
+end

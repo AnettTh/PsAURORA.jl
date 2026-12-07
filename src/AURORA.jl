@@ -123,7 +123,7 @@ include("input/make_edge_spectrum_flux.jl")
 export compute_flux
 
 include("input/make_subtracted_bimaxwellian.jl")
-export subtracted_bimaxwellian, distribution_weight
+export subtracted_bimaxwellian, distribution_weight, SubtractedBiMaxwellian
 
 include("solvers/transport_matrices.jl")
 include("solvers/matrix_building.jl")
