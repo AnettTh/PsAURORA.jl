@@ -5,11 +5,11 @@ using Dates
 
 ## The runs to show: one row each
 runs = [
-    (folder="data/12042026/window1_dx0.38_a1.5", dx=0.38, α=1.5),
-    (folder="data/12042026/window2_dx0.8_a1.5",  dx=0.8,  α=1.5),
-    (folder="data/12042026/window3_dx1.22_a1.5", dx=1.22, α=1.5),
-    #(folder="data/12042026/window4_dx1.64_a1.5", dx=1.64, α=1.5),
-    #(folder="data/12042026/window5_dx2.06_a1.5", dx=2.06, α=1.5)
+    (folder="data/12042026_T30keV/window1_dx0.38_a1.5", dx=0.38, α=1.5),
+    (folder="data/12042026_T30keV/window2_dx0.8_a1.5",  dx=0.8,  α=1.5),
+    (folder="data/12042026_T30keV/window3_dx1.22_a1.5", dx=1.22, α=1.5),
+    (folder="data/12042026_T30keV/window4_dx1.64_a1.5", dx=1.64, α=1.5),
+    (folder="data/12042026_T30keV/window5_dx2.06_a1.5", dx=2.06, α=1.5)
 ]
 t = DateTime("2020-12-21T02:00:00")
 beams = 1
