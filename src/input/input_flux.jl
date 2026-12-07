@@ -50,7 +50,7 @@ function InputFlux(spectrum::AbstractSpectrum, modulation::AbstractModulation;
               "Use ConstantModulation() (the default).")
     end
     # Does not allow for modulation with table spectrum, as this already contains it
-    if spectrum isa TableSpectrum && !(modulation isa ConstantModulation)
+    if spectrum isa EdgeSpectrum && !(modulation isa ConstantModulation)
         error("TableSpectrum already contains the time dependence. " *
               "Use ConstantModulation() (the default).")
     end
