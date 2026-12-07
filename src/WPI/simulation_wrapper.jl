@@ -139,7 +139,7 @@ function run_wave_particle_interaction(
         Bw               = amplitude.Bw,
 
         notes = "Additional information:\n" *
-                "├── TOF [s]: NaN = no resonance, 0.0 = bounced \nFP in SM [m] at `t`\n" *
+                "├── TOF [s]: NaN = no resonance, 0.0 = bounced, FP in SM [m] at `t`\n" *
                 "├── Shape of output: TOF/α_FP[E, α0, ω, Ψ0], FP[xyz, E, α0, ω, Ψ0]\n" *
                 "├── E [eV], α0 [deg], ω_frac [1], Ψ0 [rad]\n" *
                 "└── " * notes
