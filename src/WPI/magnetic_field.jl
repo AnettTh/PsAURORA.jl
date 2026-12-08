@@ -54,7 +54,6 @@ end
 """
     dipole_field(x, y, z)
     dipole_field(r)
-    dipole_field(L, λ)
 
 Compute the dipole magnetic field vector at given position.
 
@@ -70,12 +69,11 @@ radii from the center of the Earth.
 - `y`: Position in y-direction [m].
 - `z`: Position in z-direction [m].
 - `r`: Three-element vector `[x, y, z]` of Cartesian coordinates [m].
-- `L`: L-shell of the position [RE].
-- `λ`: Magnetic latitude of the position [rad].
 
 # Returns
 
-- `SVector{3, Float64}`: Magnetic field components `(Bx, By, Bz)` [T].
+- A vector of size and type `SVector{3, Float64}` with the magnetic field components
+  `(Bx, By, Bz)` [T].
 
 # Throws
 
@@ -117,7 +115,7 @@ end
 
 function dipole_field(r::AbstractVector)
     length(r) == 3 || throw(
-        ArgumentError("Position vector needs to have three cartesian components, whats up?")
+        ArgumentError("Position vector needs to have three cartesian components.")
     )
 
     return dipole_field(r...)
@@ -127,40 +125,42 @@ function dipole_field(pos::Cartesian)
     return dipole_field(pos.x, pos.y, pos.z)
 end
 
+
 """
-    tsyganenko_field(
-    x::Real, y::Real, z::Real;
-    t="2020-01-01T02:00:00",
-    pdyn=2.0,
-    dst=-28.0,
-    byimf=1.0,
-    bzimf=2.0,
-    ps=`nothing`,
-    component="both",
+    tsyganenko_field_gsm(
+    x::Real,
+    y::Real,
+    z::Real,
+    t::DateTime,
+    ps::Real;
+    pdyn::Real,
+    dst::Real,
+    byimf::Real,
+    bzimf::Real,
+    component::String
 )
-    tsyganenko_field(r::AbstractVector; kwargs...)
-    tsyganenko_field(position::Cartesian; kwargs...)
+
+Evaluates the Tsyganenko
 
 # Arguments
 - `x, y, z`: Cartesian position components [m].
-- `r`: Cartesian position vector [m].
-- `position`: Position as `Cartesian(x, y, z)` [m].
+- `t`: Time of evaluation, used by the internal (IGRF) field.
+- `ps`: Dipole tilt angle [rad], used by the external (TS04) field.
 
 # Keyword Arguments
 
-- `t`: Given as a string in ISO8601 format, default is '"2020-01-01T00:01:40"'.
-- `pdyn`: Solar wind dynamic pressure [nPa], default is `2.0`.
-- `dst`: Disturbance Storm Time index [nT], default is `-50.0`.
-- `byimf`: IMF By component [nT], default is `1.0`.
-- `bzimf`: IMF Bz component [nT], default is `2.0`.
-- `ps`: Dipole tilt angle, uses `t` to calculate it if the value is `nothing`. The
-  default is `nothing`.
+, default is '"2020-01-01T00:01:40"'.
+- `pdyn`: Solar wind dynamic pressure [nPa].
+- `dst`: Disturbance Storm Time index [nT].
+- `byimf`: IMF By component [nT].
+- `bzimf`: IMF Bz component [nT].
 - `component`: String to chose which component of the field to return; either external
-  `ext`, internal `int` or the total field `both`, default is `"both"`.
+  `ext`, internal `int` or the total field `both`.
 
 # Returns
 
-- A three-element vector `[Bx, By, Bz]` containing magnetic-field components [T].
+- A vector of size and type `SVector{3, Float64}` with the magnetic field components
+  `(Bx, By, Bz)` [T].
 
 # Throws
 
@@ -201,11 +201,45 @@ function tsyganenko_field_gsm(
     return SVector(Bx, By, Bz)
 end
 
-# Helper function for rotation
+"""
+    rotate_y(v, α)
+
+Rotates the vector `v` arond the second axis (`y-axis`) by `α` radians.
+
+# Arguments
+
+- `v`: Vector of three elements to be rotated.
+- `α`: Amount rotated [rad].
+
+# Returns
+
+- The rotated vector.
+"""
 function rotate_y(v, α)
     return [cos(α) * v[1] + sin(α) * v[3], v[2], -sin(α) * v[1] + cos(α) * v[3]]
 end
 
+"""
+    (model::TsyganenkoMagneticField)(r::Cartesian)
+
+Evaluates the Tsyganenko magnetic field at a position in SM coordinates.
+
+The position is rotated from SM to GSM using the dipole tilt stored in the model as
+`model.ps`, and the field is evaluated in GSM with `tsyganenko_field_gsm`, before the result
+is rotated back to SM.
+
+# Arguments
+
+- `r`: Position in SM coordinates [m].
+
+# Returns
+
+- Magnetic field `[Bx, By, Bz]` in SM coordinates [SM].
+
+# Throws
+
+- `error`: If the distance evaluated for is larger than the models limit `model.r_limit`.
+"""
 function (model::TsyganenkoMagneticField)(r::Cartesian)
     r_mag = sqrt(r.x^2 + r.y^2 + r.z^2)
     r_mag > model.r_limit && error(
