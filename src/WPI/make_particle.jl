@@ -1,3 +1,5 @@
+using LinearAlgebra
+
 """
     ParticleState{F<:Function}
 
@@ -10,53 +12,28 @@ the magnetic field model.
 # Fields
 
 - `E_eV`: Kinetic energy [eV].
-- `v`: Speed [m/s].
-- `μ0`: Pitch-angle cosine.
+- `μ0`: Pitch-angle cosine at initial position.
 - `α0`: Pitch angle at initial position [rad].
 - `r0`: Initial position in Cartesian coordinates [m].
+- `ϕ0`: Longitude at the initial position [rad].
+- `φ0`: Initial gyrophase of the particle [rad].
+- `v0_mag`: Initial speed [m/s].
 - `v0`: Initial velocity vector [m/s].
 - `B0`: Magnetic field vector at initial position [T].
-- `E0`: Electric field vector at initial position [V/m].
 - `b̂`: Unit vector along the magnetic field at initial position.
-- `L`: L-shell number.
-- `B_eq`: Magnetic field strength at the equator on this L-shell [T].
+- `E0`: Electric field vector at initial position [V/m].
+- `r_eq`: Vector with position of lowest fieldstrength, i.e. the equator [m].
+- `B_eq`: The lowest field strength along this fieldline, i.e. the magnetic [T].
 - `α_eq`: Pitch angle mapped to the equator via the adiabatic invariant [rad].
-- `α_lc`: Loss cone angle at the initial position [rad].
-- `λ_ionosphere`: Magnetic latitude where the L-shell intersects the ionosphere [rad].
+- `α_eq_lc`: Loss cone angle at the equator [rad].
 - `magnetic_field`: Magnetic field model function `f(x, y, z)`.
+- `λ_ionosphere`: Magnetic latitude where the field line intersects the ionosphere [rad].
 - `γ`: Lorentz factor.
-- `ϕ0`: Longitude at equator [rad].
-- `φ0`: Initial gyrophase of the particle [rad].
-"""
-struct ParticleState{F}
-    E0_eV  :: Float64
-    μ0     :: Float64
-    α0     :: Float64
-    r0     :: SVector{3, Float64}
-    ϕ0     :: Float64
-    φ0     :: Float64
 
-    v0_mag :: Float64
-    v0     :: SVector{3, Float64}
-    B0     :: SVector{3, Float64}
-    b̂      :: SVector{3, Float64}
-    E0     :: SVector{3, Float64}
+# Constructor
 
-    r_eq    :: Float64
-    B_eq    :: Float64
-    α_eq    :: Float64
-    α_eq_lc :: Float64
-
-    magnetic_field :: F
-
-    λ_ionosphere :: Float64
-
-    γ :: Float64
-end
-
-"""
     ParticleState(
-    E0_eV,
+    E_eV,
     μ0,
     fieldline::AbstractFieldLine;
     r0::Cartesian=fieldline.position_eq,
@@ -66,29 +43,40 @@ end
 
 Construct a `ParticleState` from initial conditions.
 
-Computes all derived quantities from the given energy, pitch angle cosine, initial position
-and magnetic field model, either with or without relativistic corrections. The initial
-position `r0` is used to determine the L-shell and all latitude-dependent quantities.
+Computes all derived quantities from the given energy `E_eV`, pitch angle cosine `μ0` and
+field line `fieldline`. Keyword arguments can also be given, `r0` to manually decide the
+initial position of the particle (default is to use the field lines equatorial position),
+`relativistic` as a boolean to apply relativistic corrections and `φ0` to decide the initial
+gyrophase of the particle [rad] (default is 0.0)
 
-# Arguments
-
-- `E_eV`: Energy of the electron [eV].
-- `μ0`: Cosine of the pitch angle, between -1 and 1.
-- `r0`: Initial position vector in Cartesian coordinates [m].
-- `magnetic_field`: Magnetic field function `f(x, y, z)`.
-- `ϕ0`: The longitudinal position of the particle at the equator [rad].
-
-# Keyword Arguments
-
-- `relativistic`: Option to correct for relativistic effects, default is `false`.
-- `φ0`: Initial gyrophase of the particle [rad].
-
-# Returns
-
-- A fully initialized `ParticleState`.
+Returns a fully initialized `ParticleState`.
 """
+struct ParticleState{F<:AbstractMagneticField}
+    # Initial values
+    E_eV::Float64
+    μ0::Float64
+    α0::Float64
+    r0::SVector{3, Float64}
+    ϕ0::Float64
+    φ0::Float64
+    v0_mag::Float64
+    v0::SVector{3, Float64}
+    B0::SVector{3, Float64}
+    b̂::SVector{3, Float64}
+    E0::SVector{3, Float64}
+    # Values at the equator
+    r_eq::Float64
+    B_eq::Float64
+    α_eq::Float64
+    α_eq_lc::Float64
+    # Additional information
+    magnetic_field::F
+    λ_ionosphere::Float64
+    γ::Float64
+end
+
 function ParticleState(
-    E0_eV,
+    E_eV,
     μ0,
     fieldline::AbstractFieldLine;
     r0::Cartesian=fieldline.position_eq,
@@ -107,7 +95,7 @@ function ParticleState(
 
     # Get velocity and relativistic constant
     v0_mag, γ = velocity_from_kinetic_energy(
-        E0_eV;
+        E_eV;
         m=mₑ,
         relativistic=relativistic,
         return_gamma=true,
@@ -139,7 +127,7 @@ function ParticleState(
     λ_ionosphere = abs(μ0 < 0 ? fieldline.λs[end] : fieldline.λs[1])
 
     return ParticleState(
-        E0_eV,
+        E_eV,
         μ0,
         α0,
         SVector(r0.x, r0.y, r0.z),
@@ -158,9 +146,7 @@ function ParticleState(
         α_eq_lc,
 
         magnetic_field,
-
         λ_ionosphere,
-
         γ,
     )
 end
@@ -168,13 +154,9 @@ end
 
 function Base.show(io::IO, p::ParticleState)
     println(io, "ParticleState:")
-    println(io, "  E       = $(round(p.E0_eV/1e3, digits=2)) keV")
-    println(io, "  α₀      = $(round(rad2deg(p.α0), digits=2))°")
-    println(io, "  α_eq    = $(round(rad2deg(p.α_eq), digits=5))°")
-    println(io, "  α_lc    = $(round(rad2deg(p.α_eq_lc), digits=5))°")
-    println(io, "  R_eq    = $(round(p.r_eq/RE, digits=2)) RE")
-    println(io, "  ϕ0      = $(round(rad2deg(p.ϕ0), digits=1))° " *
-                "($(round(longitude_to_MLT(p.ϕ0, degrees=false), digits=1)) MLT)")
-    println(io, "  γ       = $(round(p.γ, digits=4))")
-    println(io, "  B_field = $(typeof(p.magnetic_field))")
+    println(io, "  Energy given      = $(round(p.E_eV/1e3, digits=2)) keV")
+    println(io, "  Pitch-angle given = $(round(rad2deg(p.α0), digits=2))°")
+    println(io, "  Loss cone α_eq_lc = $(round(rad2deg(p.α_eq_lc), digits=2))°")
+    println(io, "  Lorentz factor γ  = $(round(p.γ, digits=2))")
+    println(io, "  Initial position  = $(round(norm(p.r0) / RE, digits=2)) RE")
 end
