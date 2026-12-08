@@ -1,3 +1,22 @@
+"""
+    StormConditions
+
+Parameters to define the storm conditions, used to construct the magnetic field.
+
+# Fields
+
+- `t`: Current time, given as a `DateTime` object.
+- `pdyn`: Solar wind dynamic pressure [nPa].
+- `dst`: Disturbance Storm Time index [nT].
+- `byimf`: IMF By component [nT].
+- `bzimf`: IMF Bz component [nT].
+
+# Constructor
+
+    StormConditions(t; pdyn, dst, byimf, bzimf)
+
+Fills the struct using named kwargs.
+"""
 struct StormConditions
     t::DateTime
     pdyn::Float64
