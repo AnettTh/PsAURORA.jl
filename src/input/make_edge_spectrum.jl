@@ -226,14 +226,13 @@ segments.
 
 - `n`: Number of bins used to integrate the current energy-bin, default is `20`.
 """
-function number_flux(E_low, E_high, α_rad, p; n=20)
+function number_flux(E_low, E_high, α_rad, f::SubtractedBiMaxwellian; n=20)
     Es = range(E_low, E_high; length=n)
     v = velocity_from_kinetic_energy.(Es, mₑ)
 
-    # Integrate the maxwellian using the trapezoid method
-    g  = [subtracted_bimaxwellian(vi * cos(α_rad), vi * sin(α_rad),
-              p.N, p.T_parallel, p.A, p.α_lc, p.Δ, p.r, p.M) * vi * cos(α_rad) * vi^2
-          for vi in v]
+    # Integrate the maxwellian using the trapezoid method, calling the struct
+    g = [f(vi * cos(α_rad), vi * sin(α_rad)) * vi * cos(α_rad) * vi^2
+         for vi in v]
     Φ = sum(0.5 .* (g[1:end-1] .+ g[2:end]) .* diff(v))
 
     return Φ
@@ -334,28 +333,28 @@ inside of the edge if:
 
 - `fits`: The polynomial `EdgeFits` for this edge and pitch-angle.
 - `x_km`: Position east of the station [km].
-- `distribution_params`: Parameters used to define the subtracted bi-Maxwellian.
+- `distribution`: Struct holding the parameters used to define the subtracted bi-Maxwellian.
 
 # Constructors
 
-    EdgeSpectrum(fits::EdgeFits, x_km, distribution_params)
+    EdgeSpectrum(fits::EdgeFits, x_km, distribution)
 
 Throws an error if the chosen pitch-angle is inside the loss-cone.
 """
 struct EdgeSpectrum <: AbstractSpectrum
     fits::EdgeFits
     x_km::Float64
-    distribution_params::NamedTuple
+    distribution::SubtractedBiMaxwellian
 
-    function EdgeSpectrum(fits::EdgeFits, x_km, distribution_params)
+    function EdgeSpectrum(fits::EdgeFits, x_km, distribution)
         # The distribution is negative inside its own loss cone
-        deg2rad(fits.α_deg) > distribution_params.α_lc || error(
+        deg2rad(fits.α_deg) > distribution.α_lc || error(
             "α₀ = $(fits.α_deg)° is inside the loss cone " *
-            "($(round(rad2deg(distribution_params.α_lc), digits=2))°)"
+            "($(round(rad2deg(distribution.α_lc), digits=2))°)"
         )
 
         # If the check passes, make build the object
-        new(fits, Float64(x_km), distribution_params)
+        new(fits, Float64(x_km), distribution)
     end
 end
 
