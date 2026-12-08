@@ -29,7 +29,7 @@ function quarter_bounceperiod(L, E_eV, m, θ; degrees::Bool=false)
 
     θ_rad = degrees ? deg2rad(θ) : θ
 
-    v = velocity_from_kinetic_energy(E_eV, m)
+    v = velocity_from_kinetic_energy(E_eV; m=m)
 
     # Gamma-function used as an approximation to a unsolvable integral
     Γ = 1.30 - 0.56 * sin(θ_rad)

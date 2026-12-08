@@ -107,8 +107,8 @@ function ParticleState(
 
     # Get velocity and relativistic constant
     v0_mag, γ = velocity_from_kinetic_energy(
-        E0_eV,
-        mₑ;
+        E0_eV;
+        m=mₑ,
         relativistic=relativistic,
         return_gamma=true,
     )

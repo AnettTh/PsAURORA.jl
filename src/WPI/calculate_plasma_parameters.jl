@@ -92,25 +92,25 @@ invariant is conserved. If the particle mirrors, i.e. `sin²(α)` becomes larger
 
 - `ArgumentError`: If `B_known` is zero, which is invalid.
 """
-function pitch_angle(α_known, B_known, B)
+function pitch_angle(α_rad_known, B_known, B)
 
     iszero(B_known) && throw(ArgumentError("B_known must be nonzero"))
 
-    sin2_α = sin(α_known)^2 * B / B_known
+    sin2_α = sin(α_rad_known)^2 * B / B_known
 
     # Check for mirroring
     sin2_α > 1 && return nothing
 
-    α = asin(sqrt(sin2_α))
+    α_rad = asin(sqrt(sin2_α))
 
-    return α
+    return α_rad
 end
 
 
 """
     velocity_from_kinetic_energy(
-    E_eV,
-    m;
+    E_eV;
+    m=mₑ,
     relativistic::Bool=true,
     return_gamma::Bool=false
     )
@@ -124,10 +124,10 @@ with or without relativistic corrections.
 # Arguments
 
 - `E_eV`: Kinetic energy of the particle [eV].
-- `m`: Mass of the particle [kg].
 
 # Keyword Arguments
 
+- `m`: Mass of the particle [kg], default is the electron mass `mₑ`.
 - `relativistic`: Option to correct for relativistic effects, default is `true`.
 - `return_gamma`: Option to also return the relativistic factor `γ`, default is `false`.
 
@@ -140,8 +140,8 @@ with or without relativistic corrections.
 - `ArgumentError`: If the given mass is zero or if the particles energy is negative.
 """
 function velocity_from_kinetic_energy(
-    E_eV,
-    m;  # TODO: Change m to a kwarg with mₑ as default
+    E_eV;
+    m=mₑ,
     relativistic::Bool=true,
     return_gamma::Bool=false,
     )
