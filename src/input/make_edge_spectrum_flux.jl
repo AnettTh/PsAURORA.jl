@@ -20,9 +20,9 @@ function compute_flux(
     model::AuroraModel,
     t
 )
-    # Get the parameters used to construct the distribution
+    # Get the distribution of the spectrum
     s = flux.spectrum
-    p = s.distribution_params
+    p = s.distribution
 
     # Get the grids from the model
     E_edges = model.energy_grid.E_edges                     # [eV]
