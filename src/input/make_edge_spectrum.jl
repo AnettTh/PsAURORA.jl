@@ -228,7 +228,7 @@ segments.
 """
 function number_flux(E_low, E_high, α_rad, f::SubtractedBiMaxwellian; n=20)
     Es = range(E_low, E_high; length=n)
-    v = velocity_from_kinetic_energy.(Es, mₑ)
+    v = velocity_from_kinetic_energy.(Es)
 
     # Integrate the maxwellian using the trapezoid method, calling the struct
     g = [f(vi * cos(α_rad), vi * sin(α_rad)) * vi * cos(α_rad) * vi^2

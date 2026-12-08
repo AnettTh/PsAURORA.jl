@@ -130,7 +130,7 @@ end
 # Find the maxwellian number flux in an energy bin, given some pitch angle μ
 function number_flux(E_low, E_high, α, p; n=20)
     Es = range(E_low, E_high; length=n)
-    v = velocity_from_kinetic_energy.(Es, mₑ)
+    v = velocity_from_kinetic_energy.(Es)
 
     # Integrate the maxwellian using the trapezoid method
     g  = [subtracted_bimaxwellian(vi * cos(α), vi * sin(α),
