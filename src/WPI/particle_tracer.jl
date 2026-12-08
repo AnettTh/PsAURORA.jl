@@ -9,56 +9,60 @@
     store_trajectory::Bool=false,
     count_bounces::Bool=false,
     stop_when_bouncing::Bool=true,
+    t_start::Real=0.0,
 )
     boris_mover(
     particle::ParticleState,
     fieldline::AbstractFieldLine,
     wave::WaveState;
     ω::Real=wave_frequency(wave, 0.0),
-    kwargs...,
+    kwargs...
 )
 
 Simulate the trajectory of a charged particle using the Boris mover.
 
 Uses the information about the particle given by `ParticleState` to numerically trace its
 gyromotion in a magnetic field. The function also allows for wave-particle interaction
-(WPI), where the trajectory starts at the point of resonance for the particle, by adding
-perturbations to the magnetic- and electric fields. The resonance position can either be
-given as `r_resonance` or calculated by providing a structure of the fieldline and the
-current frequency sampled for, `ω`. If nothing is given, it uses the initial position as
-start of the trajectory. Depending on the purpose of the simulation, it can be run while
-storing trajectory, counting bounces or stopping when a bounce is detected. The resolution
-of the tracing, the number of gyrations before timing out, `n_T`, and the initial gyrophase
-of the particle `φ0` can also be specified.
+(WPI) with `WaveState`, where the trajectory starts at the point of resonance for the
+particle by applying perturbations to the magnetic- and electric fields. The resonance
+position can either be given as `r_resonance` or calculated internally from the
+`StationFieldLine` and the current frequency sampled for, `ω`. If no position of resonance
+is given (`nothing`), it uses the initial position as start of the trajectory. The
+resolution of the tracing (`resolution`, being how often during one gyration the position is
+sampled), the number of gyrations before timing out (`n_T`), and the initial gyrophase of
+the particle (`φ0`) can also be specified. Depending on the purpose of the simulation, it
+can be run while storing trajectory, counting bounces or stopping when a bounce is detected.
+The time at which the mover starts may also be specified, the default being `0.0`.
 
 # Arguments
 
 - `particle`: Struct holding the state of the particle.
-- `fieldline`: Struct holding information about the stations magnetic fieldline.
-- `wave`: Struct holding information about the wave.
 
 # Keyword Arguments
 
 - `wave`: Struct holding information about the wave, default is `nothing`, which does not
   consider WPI.
-- `φ0`: Initial phase of the velocity vector for the particle, default is `0.0` [rad].
+- `r_resonance`: Position of the resonance, either `nothing` (calculates it internally) or
+  predefined (`Cartesian`). Defualt is `nothing`.
+- `φ0`: Initial phase of the velocity vector for the particle [rad], taken from the
+  ParticleState.
 - `n_T`: Number of (initial) gyroperiods to simulate for, default is `100_000`.
 - `resolution`: Steps per gyroperiod, default is `10`.
 - `store_trajectory`: Option to store the trajectory, default is `false`.
 - `count_bounces`: Option to track how many bounces are done before timing out (or
   precipitating), default is `false`.
 - `stop_when_bouncing`: Option to stop the simulation if the particle bounces, default is
-  `false`.
-- `ω`: The wave frequency currently sampled for [rad/s]. If none is given, it uses the first
-  frequency in the lower-band chorus wave as defined in the `PlasmaState`.
+  `true`.
+- `t_start`: Start of simulation [s], default is `0.0`.
 
 # Returns
 
-- If the trajectroy is stored, a named tuple containing `position`, `velocity`, `t`, `α`,
-  `FP`, if not, only the time-of-flight `time` and the position of impact with the
-  ionsophere, `FP`, as well as the pitch-angle at the footpoint `α_FP` is
-  returned. Also returns number of bounces conducted, if counting, else this is just an
-  empty variable.
+- If `store_trajectory`: A named tuple containing the full arrays of `position` [m],
+  `velocity` [m/s], `t` [s], the pitch angle- and energy evolution `α` [rad] and `E` [eV],
+  the position, pitch-angle and energy at the footpoint, `FP`, `α_FP` and `E_FP`.
+- If not `store_trajectory`: A named tuple containing the time-of-flight `t` [s] and the
+  position [m], pitch-angle [rad] and energy [eV] at the footpoint, `FP`, `α_FP` and `E_FP`.
+- If `count_bounces`: Number of bounces conducted, else this is just an empty variable.
 
 # Throws
 
@@ -199,8 +203,13 @@ function boris_mover(
         B_mag = sqrt(Bx^2 + By^2 + Bz^2)
         b̂x, b̂y, b̂z = Bx/B_mag, By/B_mag, Bz/B_mag
 
+        # Find current Lorentz factor
+        # NOTE: Added, verify!
+        v_mag_now = sqrt(vx^2 + vy^2 + vz^2)
+        γ_now = particle.γ == 1.0 ? 1.0 : 1 / sqrt(1 - (v_mag_now / c₀)^2)
+
         # Define cyclotron frequency and period for current timestep
-        Ω_e = (B_mag * abs(qₑ)) / mₑ    # TODO: Relativistic correction?
+        Ω_e = (B_mag * abs(qₑ)) / (γ_now * mₑ)
         T = 2π / Ω_e
 
         # Define adaptive timestep, halving the resolution when the field strength has decreased by more than 30%
@@ -210,7 +219,8 @@ function boris_mover(
         dt = T / steps_per_gyro #resolution
 
         # Half electric acceleration
-        q_prime = dt * (-qₑ) / 2mₑ      # NOTE: qₑ here is signed, should this be done in the constant-file instead? Check consistency!
+        # NOTE: Added γ, verify!
+        q_prime = dt * (-qₑ) / (2 * mₑ * γ_now)
 
         #===
 
@@ -224,9 +234,12 @@ function boris_mover(
         vz_minus = vz + q_prime * Ez
 
         # Magnetic rotation vector
-        hx = q_prime * Bx
-        hy = q_prime * By
-        hz = q_prime * Bz
+        # NOTE: Added, verify!
+        θ_half = 0.5 * Ω_e * dt
+        h_scale = tan(θ_half) / θ_half
+        hx = h_scale * q_prime * Bx
+        hy = h_scale * q_prime * By
+        hz = h_scale * q_prime * Bz
         h_mag2 = hx^2 + hy^2 + hz^2
 
         # Some intermediate calculations...
