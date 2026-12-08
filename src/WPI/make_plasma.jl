@@ -3,29 +3,23 @@ using LinearAlgebra
 """
     PlasmaState
 
+# TODO: Check that this is correct, also find reference for it.
 Cold plasma parameters along a magnetic field line, as a function of magnetic latitude.
 
 # Fields
 
-- `λ_grid`: Magnetic latitude grid [rad].
-- `n_e`: Cold electron number density grid [m⁻³].
-- `Ω_e`: Electron gyrofrequency grid [rad/s].
-- `ω_pe`: Electron plasma frequency grid [rad/s].
-- `ω_lb`: Lower-band chorus wave frequency range [rad/s].
-- `ne_model`: Model used to make density distribution.
-"""
-struct PlasmaState{M}
-    λ_grid   :: Vector{Float64}
-    n_e      :: Vector{Float64}
-    Ω_e      :: Vector{Float64}
-    ω_pe     :: Vector{Float64}
-    ω_lb     :: Vector{Float64}     # TODO: Look into removing this, as Ω_eq is used anyways
-    ne_model :: M
-    Ω_e_eq   :: Float64
-end
+- `λ_grid`: Magnetic latitude grid for the plasma to be evaluated over, taken from the field
+  line struct [rad].
+- `n_e`: Cold electron number density along `λ_grid` [m⁻³].
+- `Ω_e`: Electron gyrofrequency along `λ_grid` [rad/s].
+- `ω_pe`: Electron plasma frequency along `λ_grid` [rad/s].
+- `ω_lb`: Lower-band chorus wave frequency range [rad/s].       # NOTE: This can be removed once all of the test-scripts are archived in favor for real scripts
+- `ne_model`: Model used to make the density distribution.
+- `Ω_e_eq`: Electron gyrofrequency at the equator (the smallest value along the field line)
+  [rad/s], used as a reference when constructing the wave.
 
+# Constructor
 
-"""
     PlasmaState(
     fieldline::AbstractFieldLine,
     ne_model::DentonDensity;
@@ -34,32 +28,22 @@ end
     n_ω=5,
 )
 
-Construct a `PlasmaState` along at a magnetic field line from a selected station location.
-
-Computes the electron gyrofrequency `Ω_e` from the magnetic field model, the plasma
-frequency `ω_pe` from the electron density `n_e0` and the lower-band chorus frequency range
-`ω_lb` as fractions `lb_low` to `lb_high` of the electron cyclotron frequency Ωₑ at the
-equator. The default range is from 0.1Ωₑ to 0.5Ωₑ.
-
-# Arguments
-
-- `λ_grid`: Magnetic latitude grid [rad].
-- `ϕ`: Longitude [rad].
-- `ne_model`: Function for the position-dependent density model.
-- `magnetic_field`: Magnetic field function `f(L, λ)`.
-- `L`: L-shell number [RE].
-
-# Keyword Arguments
-
-- `lb_low`: Fraction of `Ω_e` for the lower boundary of the lower-band chorus wave, default
-  is 0.1.
-- `lb_high`: Fraction of `Ω_e` for the upper boundary of the lower-band chorus wave, default
-  is 0.5.
-
-# Returns
-
-- A `PlasmaState` with all quantities evaluated on `λ_grid`.
+Populates the `PlasmaState` struct by computing the gyrofrequency `Ω_e` using the field
+strength from the magnetic field model, the plasma frequency `ω_pe` from the electron
+density model and the lower-band chorus frequency range `ω_lb` as fractions `lb_low` to
+`lb_high` of `Ω_e` at the equator, `Ω_e_eq`. For the latter, the default range is 0.1Ωₑ to
+0.5Ωₑ with a length of `n_ω`.
 """
+struct PlasmaState{M<:AbstractDensityModel}
+    λ_grid::Vector{Float64}
+    n_e::Vector{Float64}
+    Ω_e::Vector{Float64}
+    ω_pe::Vector{Float64}
+    ω_lb::Vector{Float64}
+    ne_model::M
+    Ω_e_eq::Float64
+end
+
 function PlasmaState(
     fieldline::AbstractFieldLine,
     ne_model::DentonDensity;
@@ -93,20 +77,14 @@ function PlasmaState(ne_model::DentonDensity; kwargs...)
 end
 
 function Base.show(io::IO, plasma::PlasmaState)
-    # Plasma frequency corresponding to λ of the lowest Ω_e (not stored in the struct)
-    idx_eq = argmin(plasma.Ω_e)
-    Ω_e_eq = plasma.Ω_e[idx_eq]
-    ω_pe_eq = plasma.ω_pe[idx_eq]
-
     println(io, "PlasmaState:")
-    println(io, "  λ range   = $(round(rad2deg(plasma.λ_grid[1]), digits=1))° to " *
-                "$(round(rad2deg(plasma.λ_grid[end]), digits=1))° ($(length(plasma.λ_grid)) points)")
-    println(io, "  n_e range = $(round(minimum(plasma.n_e)/1e6, digits=2)) - " *
+    println(io, "  Latitude range used   = $(round(rad2deg(plasma.λ_grid[1]), digits=1))°" *
+                " to $(round(rad2deg(plasma.λ_grid[end]), digits=1))°" *
+                " ($(length(plasma.λ_grid)) points)")
+    println(io, "  Density range used    = $(round(minimum(plasma.n_e)/1e6, digits=2)) - " *
                 "$(round(maximum(plasma.n_e)/1e6, digits=2)) cm⁻³")
-    println(io, "  Ω_e(eq)   = $(round(Ω_e_eq, digits=1)) rad/s")
-    println(io, "  ω_pe(eq)  = $(round(ω_pe_eq, digits=1)) rad/s")
-    println(io, "  ω_pe/Ω_e  = $(round(ω_pe_eq/Ω_e_eq, digits=2))")
-    println(io, "  ω_lb      = $(round(plasma.ω_lb[1], digits=1)) - " *
+    println(io, "  Ωₑ at equator         = $(round(plasma.Ω_e_eq, digits=1)) rad/s")
+    println(io, "  ω (lower band chorus) = $(round(plasma.ω_lb[1], digits=1)) - " *
                 "$(round(plasma.ω_lb[end], digits=1)) rad/s")
-    print(io,   "  ne_model  = $(typeof(plasma.ne_model))")
+    return nothing
 end
