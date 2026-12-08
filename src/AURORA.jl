@@ -108,6 +108,9 @@ export run_wave_particle_interaction
 include("model.jl")
 export AuroraModel, make_altitude_grid, make_energy_grid
 
+include("input/make_subtracted_bimaxwellian.jl")
+export SubtractedBiMaxwellian
+
 include("input/spectra.jl")
 include("input/modulations.jl")
 include("input/input_flux.jl")
@@ -121,9 +124,6 @@ export EdgeFits, EdgeSpectrum, is_inside_patch, number_flux
 
 include("input/make_edge_spectrum_flux.jl")
 export compute_flux
-
-include("input/make_subtracted_bimaxwellian.jl")
-export subtracted_bimaxwellian, distribution_weight, SubtractedBiMaxwellian
 
 include("solvers/transport_matrices.jl")
 include("solvers/matrix_building.jl")
