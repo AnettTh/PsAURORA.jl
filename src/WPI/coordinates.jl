@@ -194,7 +194,8 @@ function sun_unit_vector_GEO(t::DateTime)
 end
 
 function axis_SM(t::DateTime)
-    m̂ = dipole_axis_GEO()               # m̂, unit vector to the north geomagnetic pole
+    # TODO: Make the struct to calculate this accurately! Now uses 2020-coefficients for everything
+    m̂ = dipole_axis_GEO()#year=year(t))   # m̂, unit vector to the north geomagnetic pole
     ŝ = sun_unit_vector_GEO(t)          # ŝ, connects the sun and the Earth center
 
     ŷ = normalize(cross(m̂, ŝ))
@@ -211,7 +212,9 @@ end
 
 function dipole_axis_GEO(;year::Int=2020)
     # Coefficients from IGRF-14
-    if year == 2020
+    if year == 2007
+        g10, g11, h11 = -29554.63, -1669.05, 5077.99
+    elseif year == 2020
         g10, g11, h11 = -29403.41, -1451.37, 4653.35
     elseif year == 2025
         g10, g11, h11 = -29350.0, -1410.3, 4545.5
