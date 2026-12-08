@@ -181,25 +181,28 @@ function StationFieldLine(magnetic_field, station::Symbol; kwargs...)
 end
 
 function Base.show(io::IO, line::StationFieldLine)
-    # Helpers that work on the Cartesian footpoints, so they don't depend on the array fields
-    radius(p)   = sqrt(p.x^2 + p.y^2 + p.z^2) / RE
+    # Helpers that work on the Cartesian footpoints
+    radius(p) = sqrt(p.x^2 + p.y^2 + p.z^2) / RE
     latitude(p) = rad2deg(asin(p.z / sqrt(p.x^2 + p.y^2 + p.z^2)))
-    mlt(p)      = longitude_to_MLT(atan(p.y, p.x); degrees=false)
-    fmt(x, d)   = round(x, digits=d)
+    mlt(p) = longitude_to_MLT(atan(p.y, p.x); degrees=false)
 
-    fp_s, fp_n = line.position_fp_south, line.position_fp_north
-    length_RE  = (line.s[end] - line.s[1]) / RE
+    # Values to print
+    length_RE = (line.s[end] - line.s[1]) / RE
+    mlt_eq = longitude_to_MLT(line.ϕ_eq; degrees=false)
+    fp_s = line.position_fp_south
+    fp_n = line.position_fp_north
 
-    lines = [
-        "StationFieldLine ($(nameof(typeof(line.magnetic_field))))",
-        "    Trace length: $(fmt(length_RE, 4)) RE",
-        "    r_eq:         $(fmt(line.r_eq / RE, 4)) RE",
-        "    λ_eq:         $(fmt(rad2deg(line.λ_eq), 4))°",
-        "    ϕ_eq:         $(fmt(rad2deg(line.ϕ_eq), 4))° ($(fmt(longitude_to_MLT(line.ϕ_eq; degrees=false), 2)) MLT)",
-        "    B_eq:         $(fmt(line.B_eq * 1e9, 4)) nT",
-        "    r_max:        $(fmt(line.r_max / RE, 4)) RE",
-        "    FP south:     λ = $(fmt(latitude(fp_s), 4))°, $(fmt(mlt(fp_s), 4)) MLT",
-        "    FP north:     λ = $(fmt(latitude(fp_n), 4))°, $(fmt(mlt(fp_n), 4)) MLT",
-    ]
-    print(io, join(lines, "\n"))
+    println(io, "StationFieldLine:")
+    println(io, "  Trace length      = $(round(length_RE, digits=2)) RE")
+    println(io, "  Equator radius    = $(round(line.r_eq / RE, digits=2)) RE")
+    println(io, "  Equator latitude  = $(round(rad2deg(line.λ_eq), digits=2))°")
+    println(io, "  Equator longitude = $(round(rad2deg(line.ϕ_eq), digits=2))° " *
+                "($(round(mlt_eq, digits=2)) MLT)")
+    println(io, "  Equator B         = $(round(line.B_eq * 1e9, digits=2)) nT")
+    println(io, "  Maximum radius    = $(round(line.r_max / RE, digits=2)) RE")
+    println(io, "  Footpoint south   = $(round(latitude(fp_s), digits=2))°, " *
+                "$(round(mlt(fp_s), digits=2)) MLT")
+    print(io,   "  Footpoint north   = $(round(latitude(fp_n), digits=2))°, " *
+                "$(round(mlt(fp_n), digits=2)) MLT")
+    return nothing
 end

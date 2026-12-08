@@ -11,10 +11,10 @@ function StormConditions(t; pdyn, dst, byimf, bzimf)
 end
 
 function Base.show(io::IO, s::StormConditions)
-    println(io, "Conditions at $(s.t)\n" *
-           "  dst   = $(s.dst) \n" *
-           "  pdyn  = $(s.pdyn) \n" *
-           "  byimf = $(s.byimf) \n" *
-           "  bzimf = $(s.bzimf) \n"
-           )
+    println(io, "StormConditions at $(s.t):")
+    println(io, "  dst   = $(s.dst)" )
+    println(io, "  pdyn  = $(s.pdyn)")
+    println(io, "  byimf = $(s.byimf)")
+    println(io, "  bzimf = $(s.bzimf)")
+    return nothing
 end

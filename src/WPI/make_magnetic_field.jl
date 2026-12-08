@@ -89,11 +89,12 @@ function TsyganenkoMagneticField(s::StormConditions; kwargs...)
 end
 
 function Base.show(io::IO, ::DipoleMagneticField)
-    println(io, "DipoleMagneticField()")
+    println(io, "DipoleMagneticField:")
 end
 
 function Base.show(io::IO, f::TsyganenkoMagneticField)
-    println(io, "TsyganenkoMagneticField()\n" *
-           "  ps = $(round(f.ps, digits=9)) ($(round(rad2deg(f.ps), digits=2))°)"
-           )
+    println(io, "TsyganenkoMagneticField:")
+    println(io, "  ps = $(round(f.ps, digits=9)) ($(round(rad2deg(f.ps), digits=2))°)")
+    # TODO: Add IGRF coefficients also?
+    return nothing
 end

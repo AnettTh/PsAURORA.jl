@@ -131,17 +131,10 @@ end
 (model::ConstantDensity)(L, λ) = electron_density(model, L, λ)
 (model::AbstractDensityModel)(position::Cartesian) = electron_density(model, position)
 
-# One-line version
-function Base.show(io::IO, d::DentonDensity)
-    print(io, "DentonDensity(L-bin = $(d.L_Denton_bin), ",
-              "duct enhancement = $(d.duct_enhancement))")
-    return nothing
-end
-
 # Multi-line version, used at the REPL
-function Base.show(io::IO, ::MIME"text/plain", d::DentonDensity)
+function Base.show(io::IO, d::DentonDensity)
     println(io, "DentonDensity:")
-    println(io, "  L-bin:            $(d.L_Denton_bin)")
-    print(io,   "  Duct enhancement: $(d.duct_enhancement)")
+    println(io, "  L-bin used       = $(d.L_Denton_bin)")
+    println(io, "  Duct enhancement = $(d.duct_enhancement)")
     return nothing
 end
