@@ -1,52 +1,33 @@
-# TODO: Make this to a struct
-function subtracted_bimaxwellian(
-    v_parallel,
-    v_perp,
-    N::Float64,
-    T_parallel::Float64,
-    A::Float64,
-    α_lc::Float64,
-    Δ::Float64,
-    r::Float64,
-    M::Int
-)
+"""
+    compute_Nj(M, a_par, a_perp, α_LC, Δ, N, r)
 
-    a2_parallel = 2 * T_parallel * eV_in_J / mₑ
-    a_parallel = sqrt(a2_parallel)
-    a2_perp = a2_parallel * (A + 1)
-    v2_parallel = v_parallel.^2
-    v2_perp = v_perp.^2
+Solves the linear inhomogenous equations for the number density for each `j = -M, ..., M` in
+the subtracted Maxwellian. The equation solved is Eq (3) in Liu 2018:
 
-    # Helper for f0
-    function f0(v2_parallel, v2_perp)
-        prefactor = N / (π^(3/2) * a2_perp * a_parallel)
-        exp_parallel = @. exp(- (v2_parallel)/(a2_parallel))
-        exp_perp = @. exp(- (v2_perp) / (a2_perp))
+    f̂(v∥ = vdj, v⟂ = 0) = (1 - Δ)f0(v∥ = vdj, v⟂ = 0)
 
-        return @. prefactor * exp_parallel * exp_perp
-    end
+# Arguments
 
-    v_dj = @. (5 * range(-M, M) * a_parallel) / (M)
-    aj_perp = v_dj .* tan(α_lc)
-    aj_parallel = fill(r * (v_dj[2] - v_dj[1]), length(-M:M))
-    Njs, _, _, _ = compute_Nj(M, a_parallel, sqrt(a2_perp), α_lc, Δ, N, r)
+- `M`: Number of Maxwellians used, one for each side.
+- `a_par`: Parallel component of thermal speed [eV].
+- `a_perp`: Perpendicular component of thermal speed [eV].
+- `α_LC`: Loss cone angle [rad].
+- `Δ`: Depth of the loss cone subtraction, `0 ≤ Δ ≤ 1`, where `Δ = 0` corresponds to an
+  empty loss-cone, while `Δ = 1` a full loss cone.
+- `N`: Total number density [m⁻³].
+- `r`: The width factor used for the subtracted Maxwellians.
 
-    f_hat = 0.0
+# Returns
 
-    for j in eachindex(v_dj)
-        ajpa = aj_parallel[j]
-        ajpe = aj_perp[j]
-        iszero(Njs[j]) && continue
-        f_hat += Njs[j] / (π^(3/2) * ajpe^2 * ajpa) *
-                 exp(-(v_parallel - v_dj[j])^2 / ajpa^2) *
-                 exp(-v_perp^2 / ajpe^2)
-    end
+A named tuple `(; Njs, vdjs, a_par_js, a_perp_js)` where each field is a vector of length
+`2M + 1`, ordered `j = -M, ..., M`:
 
-    return f0(v2_parallel, v2_perp) .- f_hat
-
-end
-
-
+- `Njs`: Number density weight of each subtracted Maxwellian [m⁻³].
+- `vdjs`: Parallel drift velocity of each subtracted Maxwellian [m/s].
+- `a_par_js`: Parallel thermal width of each subtracted Maxwellian [m/s].
+- `a_perp_js`: Perpendicular thermal width of each subtracted Maxwellian, with a floor of
+  10⁻¹⁰ [m/s].
+"""
 function compute_Nj(M, a_par, a_perp, α_LC, Δ, N, r)
 
     # The range of f̂ to use
@@ -72,73 +53,116 @@ function compute_Nj(M, a_par, a_perp, α_LC, Δ, N, r)
     # j=0: vd0=0, a_perp_0=0 → no contribution
     Njs[M+1] = 0.0
 
-    return Njs, vdjs, a_par_js, a_perp_js
+    return (Njs=Njs, vdjs=vdjs, a_par_js=a_par_js, a_perp_js=a_perp_js)
 end
 
 
-struct SubtractedBiMaxwellian
-    # Parameters
-    N::Float64              # density [m⁻³]
-    T_parallel::Float64     # parallel temperature [eV]
-    A::Float64              # temperature anisotropy, T_perp / T_parallel - 1
-    α_lc::Float64           # loss-cone angle [rad]
-    Δ::Float64              # depth of the loss-cone subtraction, 0 ≤ Δ ≤ 1
-    r::Float64              # width factor for the subtracted Maxwellians
-    M::Int                  # number of subtracted Maxwellians on each side of j = 0
+"""
+    SubtractedBiMaxwellian
 
-    # Precomputed from the parameters
-    a_parallel::Float64     # parallel thermal speed [m/s]
-    a_perp::Float64         # perpendicular thermal speed [m/s]
-    v_dj::Vector{Float64}   # drift velocities of the subtracted Maxwellians [m/s]
+Holding all the parameters needed to construct a full distribution with the shape of a
+subtracted bi-Maxwellian, as described in Liu 2018.
+
+# Fields
+
+- `N`: Total number density [m⁻³].
+- `T_parallel`: Parallel electron temperature [eV].
+- `A`: Temperature anisotropy, calculated as `T⟂ / T∥ - 1`.
+- `α_lc`: Loss cone angle at the current position [rad].
+- `Δ`: Depth of the loss cone subtraction, `0 ≤ Δ ≤ 1`, where `Δ = 0` corresponds to an
+  empty loss-cone, while `Δ = 1` a full loss cone.
+- `r`: The width factor used for the subtracted Maxwellians.
+- `M`: The number of subtracted Maxwellians on each side.
+- `a_parallel`: Parallel thermal speed [m/s].
+- `a_perp`: Perpendicular thermal speed [m/s].
+- `v_dj`: Drift velocities of the subtracted Maxwellians [m/s].
+- `aj_parallel`:
+- `aj_perp`:
+- `Njs`: Weights of the subtracted Maxwellians.
+
+# Constructor
+
+    SubtractedBiMaxwellian(; N, T_parallel, A, α_lc, Δ, r, M)
+
+The initial variables are given to the function, and used internally to fill the fields that
+must be precomputed from these parameters.
+
+# Throws
+
+- `error`: If any of the initial parameters given are outside of the valid range.
+"""
+struct SubtractedBiMaxwellian
+    # Initial parameters
+    N::Float64
+    T_parallel::Float64
+    A::Float64
+    α_lc::Float64
+    Δ::Float64
+    r::Float64
+    M::Int
+
+    # Computed from the initial parameters
+    a_parallel::Float64
+    a_perp::Float64
+    v_dj::Vector{Float64}
     aj_parallel::Vector{Float64}
     aj_perp::Vector{Float64}
-    Njs::Vector{Float64}    # weights of the subtracted Maxwellians
+    Njs::Vector{Float64}
 
     function SubtractedBiMaxwellian(; N, T_parallel, A, α_lc, Δ, r, M)
-        # Check the parameters once
+        # Check that the given parameters are valid
         N > 0          || error("N must be positive, got $N")
         T_parallel > 0 || error("T_parallel must be positive, got $T_parallel")
         A > -1         || error("A must be > -1 (T_perp > 0), got $A")
         0 ≤ Δ ≤ 1      || error("Δ must be between 0 and 1, got $Δ")
         M ≥ 1          || error("M must be at least 1, got $M")
 
-        # Thermal speeds
+        # Compute thermal speeds
         a2_parallel = 2 * T_parallel * eV_in_J / mₑ
-        a_parallel  = sqrt(a2_parallel)
-        a2_perp     = a2_parallel * (A + 1)
-        a_perp      = sqrt(a2_perp)
+        a_parallel = sqrt(a2_parallel)
+        a2_perp = a2_parallel * (A + 1)
+        a_perp = sqrt(a2_perp)
 
-        # Subtracted Maxwellians: drift velocities, widths and weights
-        Njs, v_dj, aj_parallel, aj_perp = compute_Nj(M, a_parallel, a_perp, α_lc, Δ, N, r)
+        # For the subtracted Maxwellians: drift velocities, widths and weights
+        subtracted = compute_Nj(M, a_parallel, a_perp, α_lc, Δ, N, r)
 
         new(
-            Float64(N), Float64(T_parallel), Float64(A), Float64(α_lc), Float64(Δ),
-            Float64(r), Int(M),
-            a_parallel, a_perp,
-            collect(Float64, v_dj), collect(Float64, aj_parallel),
-            collect(Float64, aj_perp), collect(Float64, Njs),
+            Float64(N),
+            Float64(T_parallel),
+            Float64(A),
+            Float64(α_lc),
+            Float64(Δ),
+            Float64(r),
+            Int(M),
+            a_parallel,
+            a_perp,
+            collect(Float64, subtracted.vdjs),
+            collect(Float64, subtracted.a_par_js),
+            collect(Float64, subtracted.a_perp_js),
+            collect(Float64, subtracted.Njs),
         )
     end
 end
 
-# Evaluate the distribution at one point (v_parallel, v_perp) [m/s]
+# Evaluates the distribution at one point (v_parallel, v_perp) [m/s]
 function (f::SubtractedBiMaxwellian)(v_parallel, v_perp)
-    # Background bi-Maxwellian f0
+    # Background bi-Maxwellian f₀
     prefactor = f.N / (π^(3/2) * f.a_perp^2 * f.a_parallel)
     f0 = prefactor * exp(-v_parallel^2 / f.a_parallel^2) * exp(-v_perp^2 / f.a_perp^2)
 
     # Sum of the subtracted Maxwellians f̂
-    f_hat = 0.0
+    f̂ = 0.0
     for j in eachindex(f.v_dj)
         if iszero(f.Njs[j])
             continue
         end
         ajpa = f.aj_parallel[j]
         ajpe = f.aj_perp[j]
-        f_hat += f.Njs[j] / (π^(3/2) * ajpe^2 * ajpa) *
+        f̂ += f.Njs[j] / (π^(3/2) * ajpe^2 * ajpa) *
                  exp(-(v_parallel - f.v_dj[j])^2 / ajpa^2) *
                  exp(-v_perp^2 / ajpe^2)
     end
 
-    return f0 - f_hat
+    # Return the phase space density at the evaluated point
+    return f0 - f̂
 end
