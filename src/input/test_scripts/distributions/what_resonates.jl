@@ -1,6 +1,7 @@
 using AURORA
 using Dates
 
+# NOTE: This runs, but is no longer correct. But is most likely not used for the report anyways.
 ## Define fieldline, plasma and wave to find resonance
 t = DateTime("2020-12-21T02:00:00")
 magnetic_field = TsyganenkoMagneticField(t; pdyn=2.0, dst=-28.0, byimf=0.0, bzimf=2.0)
@@ -15,21 +16,23 @@ wave = WaveState(
 )
 density_model = DentonDensity(fieldline)
 
-## Define variables and make the distribution
-N = electron_density(density_model, fieldline.position_eq)
+distribution  = SubtractedBiMaxwellian(
+    N = electron_density(density_model, fieldline.position_eq),
+    T_parallel = 20e3,
+    A = 1,
+    α_lc = losscone_angle(fieldline),
+    Δ = 0.0,
+    r = 2,
+    M = 20
+)
 
-T_parallel = 20e3
-A = 0.0
-Δ = 0.0
-r = 2.0
-M = 20
-α_lc = losscone_angle(fieldline)
-
-a_par = sqrt(2 * T_parallel * eV_in_J / mₑ)
+## Define grid
+a_par = distribution.a_parallel
 v_par_grid  = range(-4.0 * a_par, 4.0 * a_par, length=300)
-v_perp_grid = range(-4.0 * a_par, 4.0 * a_par, length=300)
+v_perp_grid = range(0.0, 4.0 * a_par, length=300)
 
-F = [subtracted_bimaxwellian(vpa, vpe, N, T_parallel, A, α_lc, Δ, r, M)
+## Get distribution
+F = [distribution(vpa, vpe)
     for vpa in v_par_grid, vpe in v_perp_grid]
 
 ## Frequencies to test
@@ -105,7 +108,7 @@ clims = -19, maximum(F_plot[shown]) #extrema(F_plot[shown])
 x = collect(v_par_grid) ./ c₀
 y = collect(v_perp_grid) ./ c₀
 
-hm = heatmap!(ax, x, y, F_plot';
+hm = heatmap!(ax, x, y, F_plot;
     colormap   = :turbo,
     colorrange = clims,
     nan_color  = :white,
