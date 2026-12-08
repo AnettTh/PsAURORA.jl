@@ -1,9 +1,5 @@
 using StaticArrays
 
-# Models for defining waves intearcting with the particles.
-# Implements AbstractWaveModulation with MonochromaticModulation, ChirpModulation and Demekhov and
-# AbstractWaveAmplitude with ConstantAmplitude and GaussianAmplitude (TBW).
-
 """
     AbstractWaveModulation
 
@@ -41,6 +37,13 @@ Chirp wave modulation with a linear increase/decrease in frequency over some tim
 - `ω0`: Frequency at the start [rad/s].
 - `ω1`: Frequency at the end [rad/s].
 - `t_duration`: Total duration of chirp [s].
+
+# Constructor
+
+    ChirpModulation(plasma::PlasmaState, t_duration)
+
+Constructs the chirp using the lower-band whistler mode chorus wave frequency band as
+defined in `plasma`, with chirp-duration `t_duration`
 """
 struct ChirpModulation <: AbstractWaveModulation
     ω0         :: Float64
@@ -52,7 +55,7 @@ function ChirpModulation(plasma::PlasmaState, t_duration)
     return ChirpModulation(plasma.ω_lb[1], plasma.ω_lb[end], t_duration)
 end
 
-# Chirp wave as described by Demekhov 2016 (TBW)
+# TODO: Make this?
 struct DemekhovModulation <: AbstractWaveModulation end
 
 
@@ -64,6 +67,10 @@ Constant amplitude model, which stays constant for all times `t` and positions `
 # Fields
 
 - `Bw`: Amplitude of the wave [T].
+
+# Constructor
+
+    ConstantAmplitude(Bw)
 """
 struct ConstantAmplitude <: AbstractWaveAmplitude
     Bw::Float64
@@ -71,13 +78,13 @@ end
 
 wave_amplitude(a::ConstantAmplitude, t, s) = a.Bw
 
-# TODO: Add also Gaussian-like amplitude from Chen 2020. Then, make sure to look into `s_current` in boris-mover
+# TODO: Add also Gaussian-like amplitude from Chen 2020? If so, make sure to look into `s_current` in boris-mover
 
 
 """
     WaveState{M<:AbstractWaveModulation, A<:AbstractWaveAmplitude}
 
-Collecting modulation and amplitude to define a complete wave state.
+Collects values needed to define a complete wave state.
 
 # Fields
 
@@ -86,25 +93,33 @@ Collecting modulation and amplitude to define a complete wave state.
 - `plasma`: Struct holding information about the plasma state, used for dispersion relation.
 - `Ψ0`: Initial wave phase [rad].
 - `wave_direction`: Decides the propagation direction, `1` is northward and `-1` southward.
+- `wave_along_b`: Used to indicate if the wave travels along (1) or agains (-1) `b̂`.
 
-Can be constructed like this, for example:
+# Constructor
+
     WaveState(
     modulation::AbstractWaveModulation,
-    amplitude:AbstractWaveAmplitude,
-    plasma::PlasmaState;
+    amplitude::AbstractWaveAmplitude,
+    plasma::PlasmaState
+    fieldline::AbstractFieldLine;
     Ψ0=2π*rand(),
     wave_direction=-1
     )
-"""
-struct WaveState{M<:AbstractWaveModulation, A<:AbstractWaveAmplitude}
-    modulation     :: M
-    amplitude      :: A
-    plasma         :: PlasmaState
-    Ψ0             :: Float64
-    wave_direction :: Int
-    wave_along_b   :: Int
-end
 
+Using a defined `modulation` and `amplitude` profile together with a `PlasmaState` to get a
+`WaveState`, which is later used to find frequency at some time and some position. The
+initial wave-phase `Ψ0` can be decided, default is to use a random fraction of `2π`. The
+direction of the wave is decided by `wave_direction`, where southward propagating `-1` is
+default.
+"""
+struct WaveState{M<:AbstractWaveModulation, A<:AbstractWaveAmplitude, P<:PlasmaState}
+    modulation::M
+    amplitude::A
+    plasma::P
+    Ψ0::Float64
+    wave_direction::Int
+    wave_along_b::Int
+end
 
 function WaveState(
     modulation,
@@ -114,26 +129,27 @@ function WaveState(
     Ψ0=2π*rand(),
     wave_direction=-1
 )
+    # Check that the constructor is used correctly
     abs(wave_direction) == 1 || throw(ArgumentError("wave_direction must be 1 or -1"))
-
     length(plasma.λ_grid) == length(fieldline.λs) || throw(
         ArgumentError("The plasma was not built from this fieldline")
     )
 
+    # Decide wave-direction
     wave_along_b = wave_direction * (fieldline.B_along_index ? 1 : -1)
 
     return WaveState(modulation, amplitude, plasma, Ψ0, wave_direction, wave_along_b)
 end
 
+
+
 """
-    wave_frequency(modulation::AbstractWaveModulation, wave::WaveState, t)
     wave_frequency(wave::WaveState, t)
 
 Calculates the frequency `ω` at some time `t` given some `WaveState`.
 
 # Arguments
 
-- `modulation`: Struct holding the modulation of the wave
 - `wave`: Struct holding the defined state of the wave.
 - `t`: Time in wave-duration to evaluate for [s].
 
@@ -141,6 +157,9 @@ Calculates the frequency `ω` at some time `t` given some `WaveState`.
 
 - The frequency `ω` at the given time `t` [rad/s].
 """
+# TODO: Remove the three-argument version of this
+# TODO: Stop the wave after t has passed?
+# TODO: Add possibility for a falling chirp?
 function wave_frequency(modulation::ChirpModulation, wave::WaveState, t)
     frequency_drift_rate = (modulation.ω1 - modulation.ω0) / modulation.t_duration
     return clamp(modulation.ω0 + frequency_drift_rate * t, modulation.ω0, modulation.ω1)
@@ -176,15 +195,16 @@ function wave_frequency(wave::WaveState, t)
 end
 
 
-
+# TODO: Remove modulation-call here
 """
-    wave_launch_time(modulation::AbstractWaveModulation, ω_grid)
+    wave_launch_time(wave::WaveState, ω_grid)
+    wave_launch_time(wave::Nothing, ω_grid; t_duration=0.2)
 
 Calculates the launching time for some frequency `ω`, given some modulation.
 
 # Arguments
 
-- `modulation`: Struct holding the modulation of the wave.
+- `wave`: Struct holding the modulation of the wave.
 - `ω_grid`: Frequencies to evaluate for [rad/s].
 
 # Returns
@@ -210,12 +230,12 @@ function wave_launch_time(wave::WaveState, ω_grid)
     return wave_launch_time(wave.modulation, ω_grid)
 end
 
+# TODO: Check why this is needed
 function wave_launch_time(wave::Nothing, ω_grid; t_duration=0.2)
     chirp_rate = (ω_grid[end] - ω_grid[1]) / t_duration
     iszero(chirp_rate) && return zeros(length(ω_grid))
     return [(ω - ω_grid[1]) / chirp_rate for ω in ω_grid]
 end
-
 
 
 """
@@ -224,7 +244,7 @@ end
     t::Float64,
     s::Float64,
     Ψ::Float64,
-    B0::SVector{3, Float64},
+    B::SVector{3, Float64},
     λ::Float64
 )
 
@@ -240,7 +260,7 @@ magnetic field to the electric field.
 - `t`: Current time [s].
 - `s`: Current position along the field line, used for position-dependent amplitudes [m].
 - `Ψ`: Current wave phase [rad].
-- `B0`: Magnetic field at initial position, constructs the magnetic basis vectors [T].
+- `B`: Magnetic field at the current position, constructs the magnetic basis vectors [T].
 - `λ`: Current magnetic latitude [rad].
 """
 function wave_fields(
@@ -248,7 +268,7 @@ function wave_fields(
     t::Float64,
     s::Float64,
     Ψ::Float64,
-    B0::SVector{3, Float64},
+    B::SVector{3, Float64},
     λ::Float64
 )
 
@@ -256,7 +276,7 @@ function wave_fields(
     ω = wave_frequency(wave, t)
     Bw = wave_amplitude(wave.amplitude, t, s)
 
-    _, e1, e2, _ = magnetic_basis(B0)
+    _, e1, e2, _ = magnetic_basis(B)
 
     # Find the latitude (and thus plasma parameters) in the λ_grid of the plasma closest to the one we're looking for
     i = searchsortedfirst(wave.plasma.λ_grid, λ)
@@ -280,9 +300,10 @@ end
 
 
 function Base.show(io::IO, w::WaveState)
-    println(io, "WaveState:")
-    println(io, "  Wave propagating " * (w.wave_direction>0 ? "northward" : "southward"))
-    println(io, "  Modulation = $(w.modulation)")
-    println(io, "  Amplitude  = $(w.amplitude)")
+    println(io, "WaveState() propagating " *
+             (w.wave_direction>0 ? "northward:" : "southward:"))
+    println(io, "  Modulation = [$(round(w.modulation.ω0, digits=2)) - " *
+                "$(round(w.modulation.ω1, digits=2))] rad/s in $(w.modulation.t_duration) s")
+    println(io, "  Amplitude  = $(w.amplitude.Bw / 1e-12) pT")
     println(io, "  Ψ₀         = $(w.Ψ0)")
 end
