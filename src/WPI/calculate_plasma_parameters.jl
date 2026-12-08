@@ -110,7 +110,7 @@ end
 """
     velocity_from_kinetic_energy(
     E_eV;
-    m=mₑ,
+    m::Float64=mₑ,
     relativistic::Bool=true,
     return_gamma::Bool=false
     )
@@ -141,7 +141,7 @@ with or without relativistic corrections.
 """
 function velocity_from_kinetic_energy(
     E_eV;
-    m=mₑ,
+    m::Float64=mₑ,
     relativistic::Bool=true,
     return_gamma::Bool=false,
     )
@@ -170,11 +170,31 @@ function velocity_from_kinetic_energy(
 end
 
 
-function kinetic_energy_from_velocity(v, γ0)
+"""
+    kinetic_energy_from_velocity(v, γ0)
+
+Calculate the kinetic energy given some magnitude of velocity, accounting for relativistic
+effects.
+
+# Arguments
+
+- `v`: Magnitude of the velocity [m/s].
+- `γ0`: The Lorentz factor used for the calculation, if the relativistic effects should not
+  be accounted for, `γ0 = 1.0`.
+
+# Returns
+
+- The kinetic energy in electron volts [eV].
+"""
+function kinetic_energy_from_velocity(v, γ0::Float64)
     if γ0 == 1.0
         return 0.5 * mₑ * v^2 / abs(qₑ)
     else
         γ = 1 / sqrt(1 - (v / c₀)^2)
         return (γ - 1) * mₑ * c₀^2 / abs(qₑ)
     end
+end
+
+function kinetic_energy_from_velocity(v, γ0::Int)
+    kinetic_energy_from_velocity(v, Float64(γ0))
 end
