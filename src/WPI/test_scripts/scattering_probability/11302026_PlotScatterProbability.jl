@@ -2,7 +2,11 @@ using AURORA
 using CairoMakie
 using JLD2
 
-@load "src/WPI/data/11-30-2026/CollectScatterProbability.jld2"
+data = load("data/12072026_ScatteringProbability/WPI.jld2")
+TOF = data["TOF"]
+params = data["params"]
+E_grid = data["E_grid"]
+α0_grid = data["α0_grid"]
 
 ## Count how many of each energy and α₀ have precipitated
 precipitated = @. isfinite(TOF) & (TOF > 0)
@@ -33,7 +37,7 @@ for I in CartesianIndices(probability)
 end
 
 ## Make the figure
-fig = Figure(size=(700, 110 * 6 + 100))
+fig = Figure(size=(600, 90 * 12 + 90))
 Label(
     fig[0, 1],
     text="Probability of precipitation for $(params.station) at $(params.t)",
@@ -50,7 +54,7 @@ nE    = length(E_keV)
 n_rows, n_cols = nE, 1
 panel_axes = Matrix{Union{Axis, Nothing}}(nothing, n_rows, n_cols)
 
-colors = ["#E69F00", "#56B4E9", "#009E73", "#0072B2", "#D55E00", "#CC79A7"]
+colors = ["#E69F00", "#56B4E9", "#009E73", "#0072B2", "#D55E00", "#CC79A7","#E69F00", "#56B4E9", "#009E73", "#0072B2", "#D55E00", "#CC79A7"]
 
 for iE in 1:nE
     ax = Axis(fig[iE, 1];
@@ -78,9 +82,10 @@ linkaxes!(panel_axes...)
 for iE in 1:nE-1
     hidexdecorations!(panel_axes[iE]; grid=false)
 end
-ylims!(panel_axes[1], 0, 0.25)
+ylims!(panel_axes[1], 0, 0.17)
 xlims!(panel_axes[1], 0.1, 15)
 
 colgap!(fig.layout, 10)
 rowgap!(fig.layout, 10)
-save("src/WPI/test_scripts/scattering_probability/figures/11302026_ScatteringProbability.png", fig)
+#save("src/WPI/test_scripts/scattering_probability/figures/12082026_ScatteringProbability.png", fig)
+fig
