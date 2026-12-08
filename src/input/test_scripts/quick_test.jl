@@ -1,49 +1,24 @@
 using AURORA
 using Dates
-using Printf
-
-## Data file and conditions (same as the test run)
-test_file = "data/12072026_EnergyTimePosition/WPI.jld2"
 
 station = :sodankyla
 t_event = DateTime("2020-12-21T02:00:00")
-ref     = LTPReference(station)
+ref = LTPReference(station)
 
-#------------------------------------------------------------------------------------------
-## 1. Fits for both edges (load_drift_and_onset, polynomial_fit, PolynomialFit, EdgeFits)
-#------------------------------------------------------------------------------------------
-fits_west = EdgeFits(test_file; α_deg=1.5, edge=:west)
-fits_east = EdgeFits(test_file; α_deg=1.5, edge=:east)
-
-println("\n--- 1. Fits ---")
-@printf("Valid energy range: %.2f – %.2f keV\n", fits_west.dx_fit.x0, fits_west.dx_fit.x1)
-@printf("q_dx west = %.1f, q_dx east = %.1f\n", fits_west.q_dx, fits_east.q_dx)
-
-E_check = range(fits_west.dx_fit.x0, fits_west.dx_fit.x1, length=6)
-for E_keV in E_check
-    @printf("E = %5.1f keV   west edge = %6.3f km   east edge = %6.3f km   t0 = %6.3f s\n",
-            E_keV, fits_west.dx_fit(E_keV), fits_east.dx_fit(E_keV), fits_west.t0_fit(E_keV))
-end
-
-#------------------------------------------------------------------------------------------
-## 2. Guard: too few points for the polynomial degree (should give an error)
-#------------------------------------------------------------------------------------------
-println("\n--- 2. Guard for too few points (expect an error message) ---")
-try
-    EdgeFits(test_file; α_deg=1.5, edge=:west, degree=20)
-    println("NO ERROR: the guard did not trigger")
-catch e
-    println("Error as expected: ", sprint(showerror, e))
-end
-
-#------------------------------------------------------------------------------------------
-## 3. Distribution parameters
-#------------------------------------------------------------------------------------------
-conditions     = StormConditions(t_event, 2.0, -28.0, 0.0, 2.0)
+conditions = StormConditions(t_event, 2.0, -28.0, 0.0, 2.0)
 magnetic_field = TsyganenkoMagneticField(conditions)
-fieldline      = StationFieldLine(magnetic_field, station)
-density_model  = DentonDensity(fieldline)
+fieldline = StationFieldLine(magnetic_field, station)
+density_model = DentonDensity(fieldline)
 
+particle = ParticleState(30e3, -cos(deg2rad(1.5)), fieldline)
+plasma = PlasmaState(density_model)
+
+modulation = ChirpModulation(plasma, 0.2)
+amplitude = ConstantAmplitude(100e-12)
+wave = WaveState(modulation, amplitude, plasma, fieldline)
+
+
+##
 p_distribution = (
     N          = electron_density(density_model, fieldline.position_eq),
     T_parallel = 30e3,
@@ -53,6 +28,9 @@ p_distribution = (
     M          = 20,
     α_lc       = losscone_angle(fieldline),
 )
+
+
+
 
 #------------------------------------------------------------------------------------------
 ## 4. Loss-cone check in EdgeSpectrum (should give an error)
