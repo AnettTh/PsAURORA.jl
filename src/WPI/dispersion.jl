@@ -13,7 +13,7 @@ both.
 # Arguments
 
 - `ω`: Wave angular frequency for the whistler-mode chorus wave [rad/s].
-- `θ`: Wave normal angle of propagating wave, non-zero value indicates oblique wave [rad].
+- `θ_rad`: Wave normal angle, non-zero value indicates oblique wave [rad].
 - `ω_pe`: Electron plasma frequencie [rad/s].
 - `Ω_e`: Electron cyclotron frequencie [rad/s].
 
@@ -25,19 +25,19 @@ both.
 
 - `ArgumentError`: If the WNA is outside of ±1 (not in radians).
 """
-function dispersion_relation_whistler_branch(ω, θ, ω_pe, Ω_e)
+function dispersion_relation_whistler_branch(ω, θ_rad, ω_pe, Ω_e)
 
-    abs(θ) > 2π && throw(ArgumentError("Are you sure you are using radians for the WNA?"))
+    abs(θ_rad) > 2π && throw(ArgumentError("Are you sure you are using radians for the WNA?"))
 
 
     X = @. ω_pe^2 / ω^2
     Y = @. Ω_e / ω
 
     a = @. 2*(1-X)
-    sin2 = sin(θ)^2
+    sin2 = sin(θ_rad)^2
 
     num = @. X*a
-    denum = @. a - Y^2 * sin2 + Y*sqrt(Y^2 * sin2^2 + a^2 * cos(θ)^2)
+    denum = @. a - Y^2 * sin2 + Y*sqrt(Y^2 * sin2^2 + a^2 * cos(θ_rad)^2)
 
     c2k2ω2 = @. 1 - (num/denum)
 
