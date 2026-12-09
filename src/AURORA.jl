@@ -3,6 +3,7 @@ module AURORA
 # TODO: Check all files for radians/degrees-consistency!!!
 include("constants.jl")
 export RE, mu0, M, z_ionosphere, eV_in_J, mₑ, c₀, BE, qₑ, ε₀, ps
+export my_6_favorite_colors
 
 include("grids/abstract_grid.jl")
 include("grids/altitude_grid.jl")
@@ -120,7 +121,7 @@ export InputFlux, evaluate_spectrum, apply_modulation, compute_flux
 export Ie_top_from_file
 
 include("input/make_edge_spectrum.jl")
-export EdgeFits, EdgeSpectrum, is_inside_patch, number_flux
+export EdgeFits, EdgeSpectrum, is_inside_patch, number_flux, global_time_reference
 
 include("input/make_edge_spectrum_flux.jl")
 export compute_flux
