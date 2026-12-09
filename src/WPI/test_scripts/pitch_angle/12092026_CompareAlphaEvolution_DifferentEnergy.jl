@@ -3,54 +3,46 @@ using CairoMakie
 using ProgressMeter
 using Dates
 
-## Define configuration
-duct_enhancement = 0.0
-station = :sodankyla
-
-## Define magnetic field
+## Set-up
 t = DateTime("2020-12-21T02:00:00")
-pdyn = 2.0
-dst = -28.0
-byimf = 0.0
-bzimf = 2.0
+ref = LTPReference(:sodankyla)
+conditions = StormConditions(t, 2.0, -28.0, 0.0, 2.0)
 
-tsyg = TsyganenkoMagneticField(
-    t;
-    pdyn=pdyn,
-    dst=dst,
-    byimf=byimf,
-    bzimf=bzimf
-)
+tsyg = TsyganenkoMagneticField(conditions)
 dipole = DipoleMagneticField()
 
-## Define the stations fieldline
-ref = LTPReference(station)
-fieldline_tsyg = StationFieldLine(tsyg, ref, t)
-fieldline_dipole = StationFieldLine(dipole, ref, t)
+fieldline_tsyg = StationFieldLine(tsyg, ref.location)
+fieldline_dipole = StationFieldLine(dipole, ref.location, t)
 
 ## Define the particles
-α0 = 0.5
+α0 = 15.0
 μ0 = -cos(deg2rad(α0))
 
-E = 30e3
-particles_tsyg = ParticleState(E, μ0, fieldline_tsyg)
-particles_dipole = ParticleState(E, μ0, fieldline_dipole)
+E_grid = [7e3; 10e3:10e3:40e3] #[1e3; 5e3:5e3:40e3]
+particles_tsyg = [ParticleState(E, μ0, fieldline_tsyg) for E in E_grid]
+particles_dipole = [ParticleState(E, μ0, fieldline_dipole) for E in E_grid]
 
 ## Define the plasmas
 density_tsyg = DentonDensity(fieldline_tsyg)
 density_dipole = DentonDensity(fieldline_dipole)
 
-plasma_tsyg = PlasmaState(fieldline_tsyg, density_tsyg)
-plasma_dipole = PlasmaState(fieldline_dipole, density_dipole)
+plasma_tsyg = PlasmaState(density_tsyg)
+plasma_dipole = PlasmaState(density_dipole)
 
-## Define a wave
-modulation_tsyg = ChirpModulation(plasma_tsyg.ω_lb[1], plasma_tsyg.ω_lb[end], 0.2)
-modulation_dipole = ChirpModulation(plasma_dipole.ω_lb[1], plasma_dipole.ω_lb[end], 0.2)
-amplitude = ConstantAmplitude(100e-12)
-Ψ0 = 0.0
-
-wave_tsyg = WaveState(modulation_tsyg, amplitude, plasma_tsyg, fieldline_tsyg; Ψ0=Ψ0)
-wave_dipole = WaveState(modulation_dipole, amplitude, plasma_dipole, fieldline_dipole; Ψ0=Ψ0)
+wave_tsyg = WaveState(
+    ChirpModulation(plasma_tsyg, 0.2),
+    ConstantAmplitude(100e-12),
+    plasma_tsyg,
+    fieldline_tsyg;
+    Ψ0=0.0
+)
+wave_dipole = WaveState(
+    ChirpModulation(plasma_dipole, 0.2),
+    ConstantAmplitude(100e-12),
+    plasma_dipole,
+    fieldline_dipole;
+    Ψ0=0.0
+)
 
 
 ## Run Boris-mover (skip particles without resonance)
@@ -74,7 +66,7 @@ end
 
 
 ## Make colorscale
-colors = ["#E69F00", "#56B4E9", "#009E73", "#0072B2", "#D55E00", "#CC79A7"] #cgrad(:turbo, length(E_grid), categorical=true)
+colors = ["#E69F00", "#56B4E9", "#009E73", "#0072B2", "#D55E00", "#CC79A7"]
 
 # Plot every nth energy, or specific indices
 plot_indices = 1:length(E_grid)
