@@ -40,13 +40,14 @@ function run_wave_particle_interaction(
     α0,
     ω_frac,
     Ψ0,
+    φ0=0.0,
     condition::StormConditions,
     station::Symbol,
-    duct_enhancement = 0.0,
-    chirp_duration = 0.2,    # [s]
-    Bw = 100e-12,            # [T]
-    n = 1,
-    notes = ""
+    duct_enhancement=0.0,
+    chirp_duration=0.2,    # [s]
+    Bw=100e-12,            # [T]
+    n=1,
+    notes=""
 )
 
     # Name file and specify folder
@@ -57,6 +58,7 @@ function run_wave_particle_interaction(
     α0_grid = as_vector(α0)       # [°]
     ω_fracs = as_vector(ω_frac)
     Ψ0_grid = as_vector(Ψ0)
+    φ0_grid = as_vector(φ0)
 
     μ0_grid = -cos.(deg2rad.(α0_grid))
 
@@ -83,9 +85,9 @@ function run_wave_particle_interaction(
     ωs = ω_fracs .* plasma.Ω_e_eq
 
     # Make output arrays
-    TOF = fill(NaN, nE, nα, nω, nΨ)
-    FP = fill(NaN, 3, nE, nα, nω, nΨ)
-    α_FP = fill(NaN, nE, nα, nω, nΨ)
+    TOF = fill(NaN, nE, nα, nω, nΨ, nφ)
+    FP = fill(NaN, 3, nE, nα, nω, nΨ, nφ)
+    α_FP = fill(NaN, nE, nα, nω, nΨ, nφ)
 
     # Make one particle per combination of E and α0
     index_pairs = CartesianIndices((nE, nα))
@@ -96,24 +98,35 @@ function run_wave_particle_interaction(
         particles[iE, iα] = ParticleState(E_grid[iE], μ0_grid[iα], fieldline)
     end
 
+    # Combinations that are run in parallel for each wave
+    index_triples = CartesianIndices((nE, nα, nφ))
+
     # The main loop, filling the output arrays
     for iΨ in 1:nΨ
         wave = WaveState(modulation, amplitude, plasma, fieldline; Ψ0=Ψ0_grid[iΨ])
 
         progress_run = Progress(
-            length(index_pairs);
+            length(index_triples);
             desc = "Ψ₀ = $(round(rad2deg(Ψ0_grid[iΨ]), digits=0))° ($iΨ/$nΨ): ",
         )
 
-        Threads.@threads :greedy for k in eachindex(index_pairs)
-            iE, iα = Tuple(index_pairs[k])
+        Threads.@threads :greedy for k in eachindex(index_triples)
+            iE, iα = Tuple(index_triples[k])
             particle = particles[iE, iα]
 
-            result = wave_particle_interaction(ωs, particle, fieldline, plasma; wave=wave, n=n)
+            result = wave_particle_interaction(
+                ωs,
+                particle,
+                fieldline,
+                plasma;
+                wave=wave,
+                n=n,
+                φ0=φ0_grid[iφ]
+            )
 
-            TOF[iE, iα, :, iΨ]   = result.TOF
-            FP[:, iE, iα, :, iΨ] = result.FP
-            α_FP[iE, iα, :, iΨ]  = result.α_FP
+            TOF[iE, iα, :, iΨ, iφ]   = result.TOF
+            FP[:, iE, iα, :, iΨ, iφ] = result.FP
+            α_FP[iE, iα, :, iΨ, iφ]  = result.α_FP
 
             next!(progress_run)
         end
@@ -139,14 +152,16 @@ function run_wave_particle_interaction(
         Bw               = amplitude.Bw,
 
         notes = "Additional information:\n" *
-                "├── TOF [s]: NaN = no resonance, 0.0 = bounced, FP in SM [m] at `t`\n" *
-                "├── Shape of output: TOF/α_FP[E, α0, ω, Ψ0], FP[xyz, E, α0, ω, Ψ0]\n" *
-                "├── E [eV], α0 [deg], ω_frac [1], Ψ0 [rad]\n" *
+                "├── TOF [s]: NaN = no resonance, 0.0 = bounced, inf = timed out," *
+                " FP in SM [m] at `t`\n" *
+                "├── Shape of output: TOF/α_FP[E, α0, ω, Ψ0, φ0]," *
+                " FP[xyz, E, α0, ω, Ψ0, φ0]\n" *
+                "├── E [eV], α0 [deg], ω_frac [1], Ψ0 [rad], φ0 [rad]\n" *
                 "└── " * notes
     )
 
     ## Save result
-    jldsave(outfile; E_grid, α0_grid, ω_fracs, Ψ0_grid, TOF, FP, α_FP, params)
+    jldsave(outfile; E_grid, α0_grid, ω_fracs, Ψ0_grid, φ0_grid, TOF, FP, α_FP, params)
 
-    return(; TOF, FP, α_FP, E_grid, α0_grid, ω_fracs, Ψ0_grid, params)
+    return(; TOF, FP, α_FP, E_grid, α0_grid, ω_fracs, Ψ0_grid, φ0_grid, params)
 end
