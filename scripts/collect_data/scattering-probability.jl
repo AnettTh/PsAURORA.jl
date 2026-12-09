@@ -2,7 +2,8 @@ using AURORA
 using Dates
 
 ## Make storage for the data, name file with some characteristic, or add to notes!
-outfile = "data/12072026_ScatteringProbability/WPI.jld2"
+timestamp = Dates.format(now(), "yyyy-mm-dd_HHMMSS")
+outfile = "data/12072026_ScatteringProbability/$(timestamp).jld2"
 notes = "Script for collecting a complete run of scattering probabilities, capturing a wide"*
        "\n    range of energies and initial pitch-angle for a sufficient amount of"*
        "\n    precipitated particles."
