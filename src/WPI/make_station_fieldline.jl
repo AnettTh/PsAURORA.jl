@@ -156,9 +156,20 @@ function StationFieldLine(magnetic_field, station::Symbol, t::DateTime; kwargs..
 end
 
 function StationFieldLine(magnetic_field, station::Symbol; kwargs...)
-    return StationFieldLine(magnetic_field, LTPReference(station), magnetic_field.t; kwargs...)
+    return StationFieldLine(
+        magnetic_field,
+        LTPReference(station),
+        magnetic_field.t;
+        kwargs...
+    )
 end
 
+function StationFieldLine(magnetic_field::DipoleMagneticField, station::Symbol; kwargs...)
+    throw(ArgumentError(
+        "A DipoleMagneticField has no time, but the station's position in SM depends on " *
+        "it. Use StationFieldLine(magnetic_field, station, t) instead."
+    ))
+end
 
 
 """
