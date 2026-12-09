@@ -300,7 +300,7 @@ end
 
 
 function Base.show(io::IO, w::WaveState)
-    println(io, "WaveState() propagating " *
+    println(io, "WaveState propagating " *
              (w.wave_direction>0 ? "northward:" : "southward:"))
     println(io, "  Modulation = [$(round(w.modulation.ω0, digits=2)) - " *
                 "$(round(w.modulation.ω1, digits=2))] rad/s in $(w.modulation.t_duration) s")
