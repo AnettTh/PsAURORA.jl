@@ -67,6 +67,7 @@ function run_wave_particle_interaction(
     nα = length(α0_grid)
     nω = length(ω_fracs)
     nΨ = length(Ψ0_grid)
+    nφ = length(φ0_grid)
 
     # Get info about the run, to put in the saved file
     git_hash, git_dirty = get_git_info()
@@ -111,7 +112,7 @@ function run_wave_particle_interaction(
         )
 
         Threads.@threads :greedy for k in eachindex(index_triples)
-            iE, iα = Tuple(index_triples[k])
+            iE, iα, iφ = Tuple(index_triples[k])
             particle = particles[iE, iα]
 
             result = wave_particle_interaction(
