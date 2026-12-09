@@ -14,6 +14,7 @@ E_grid = [2e3, 3e3, 5e3, 7e3, 10e3, 15e3, 20e3, 30e3, 40e3, 50e3, 75e3, 100e3]
 μ0_grid = -cosd.(α0_grid)
 ω_fracs = [0.1, 0.2, 0.3, 0.4, 0.5]
 Ψ0_grid = range(0, 2π, length=41)[1:end-1]
+φ0_grid = range(0, 2π, length=5)[1:end-1]
 
 ## Define the storm conditions
 t = DateTime("2020-12-21T02:00:00")
@@ -23,12 +24,13 @@ station = :sodankyla
 ## Define the other variables
 run_wave_particle_interaction(
     outfile;
-    E = E_grid,
-    α0 = α0_grid,
-    ω_frac = ω_fracs,
-    Ψ0 = Ψ0_grid,
-    condition = condition,
-    station = station,
+    E=E_grid,
+    α0=α0_grid,
+    ω_frac=ω_fracs,
+    Ψ0=Ψ0_grid,
+    φ0=φ0_grid,
+    condition=condition,
+    station=station,
     duct_enhancement=0.0,
     chirp_duration=0.2,
     Bw=100e-12,
