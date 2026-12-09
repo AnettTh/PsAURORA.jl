@@ -75,28 +75,22 @@ function boris_mover(
     particle::ParticleState;
     wave::Union{WaveState, Nothing}=nothing,
     r_resonance::Union{Cartesian, Nothing}=nothing,
-    φ0::Float64=particle.φ0,
-    n_T::Int=100_000,
+    φ0::Union{Real, Nothing}=nothing,
+    n_T::Int=400_000,
     resolution::Int=10,
     store_trajectory::Bool=false,
     count_bounces::Bool=false,
     stop_when_bouncing::Bool=true,
     t_start::Real=0.0,
+    guiding_center::Bool=true,
 )
 
-    #===
-
-    Check that the input is valid before starting the simulation.
-
-    ===#
+    #Check that the input is valid before starting the simulation.
     n_T > 0 || throw(ArgumentError("n_T must be positive"))
     resolution > 0 || throw(ArgumentError("resolution must be positive"))
 
-    #===
-
-    Initialize the particle.
-
-    ===#
+    # Initial gyrophase: the given one, or the particle's own if none is given
+    φ0_used = isnothing(φ0) ? particle.φ0 : Float64(φ0)
 
     # Define where the particle has hit the ionosphere
     r_ionosphere = RE + z_ionosphere
@@ -104,6 +98,7 @@ function boris_mover(
     # Find total number of steps reqired
     steps = Int(n_T * resolution)
 
+    # Storage, if needed
     if store_trajectory
         r_array = zeros(steps + 1, 3)
         v_array = zeros(steps + 1, 3)
@@ -112,31 +107,89 @@ function boris_mover(
         E_array = zeros(steps + 1)
     end
 
-    # Find position, velocity and field direction at the start-point
+    #------------------------------ Start point and velocity ------------------------------
+    # Guiding centre starts at the particle's r0, or at the resonance point
     if isnothing(r_resonance)
-        # If defined by the particle
-        x, y, z = particle.r0
-        vx, vy, vz = particle.v0
-        b̂ = particle.b̂
+        r_gc = Cartesian(particle.r0[1], particle.r0[2], particle.r0[3])
+    else
+        r_gc = r_resonance
+    end
+
+    # Field and magnetic basis at the guiding centre
+    B_gc = particle.magnetic_field(r_gc)
+    b̂, e1, e2, B_gc_mag = magnetic_basis(B_gc)
+
+    # Guiding-centre pitch angle
+    if isnothing(r_resonance)
         α_start = acos(abs(particle.μ0))
     else
-        # If given as a position of resonance
-        x, y, z = r_resonance.x, r_resonance.y, r_resonance.z
-        B_start = particle.magnetic_field(r_resonance)
-        b̂, e1, e2, B_start_mag = magnetic_basis(B_start)
-
-        # Use initial pitch angle to decompose velocity
-        α = pitch_angle(particle.α_eq, particle.B_eq, B_start_mag)
+        α = pitch_angle(particle.α_eq, particle.B_eq, B_gc_mag)
         isnothing(α) && throw(ArgumentError("The particle mirrors before reaching r_start"))
         α_start = α
-        v_par = -particle.v0_mag * cos(α_start) * sign(particle.μ0)
-        v_perp = particle.v0_mag * sin(α_start)
+    end
 
-        vx, vy, vz = v_par .* b̂ .+ v_perp * cos(φ0) .* e1 .+ v_perp * sin(φ0) .* e2
+    # Gyration speed and (approximate) parallel speed from the guiding-centre pitch angle
+    v_gyro_mag = particle.v0_mag * sin(α_start)
+    v_par_mag = particle.v0_mag * cos(α_start)
+    direction = -sign(particle.μ0)              # +1 along b̂, -1 against b̂
+
+    # Gyration velocity with gyrophase φ0
+    v_gyro = v_gyro_mag .* (cos(φ0_used) .* e1 .+ sin(φ0_used) .* e2)
+
+    if guiding_center
+        # Unit field direction and |B| at a point
+        function field_direction_and_strength(point)
+            B_here = particle.magnetic_field(Cartesian(point[1], point[2], point[3]))
+            B_here_mag = norm(B_here)
+            return SVector(B_here[1], B_here[2], B_here[3]) ./ B_here_mag, B_here_mag
+        end
+
+        r_gc_vec = SVector(r_gc.x, r_gc.y, r_gc.z)
+        h = 1e3                                 # finite-difference step [m], ≪ R_c
+
+        # Curvature vector κ = (b̂·∇)b̂, central difference along b̂
+        b_ahead, _ = field_direction_and_strength(r_gc_vec .+ h .* b̂)
+        b_behind, _ = field_direction_and_strength(r_gc_vec .- h .* b̂)
+        κ = (b_ahead .- b_behind) ./ (2h)
+
+        # Gradient of |B|, central differences along x, y, z
+        grad_B = zeros(3)
+        for k in 1:3
+            step = zeros(3)
+            step[k] = h
+            _, B_plus = field_direction_and_strength(r_gc_vec .+ step)
+            _, B_minus = field_direction_and_strength(r_gc_vec .- step)
+            grad_B[k] = (B_plus - B_minus) / (2h)
+        end
+
+        # Curvature + gradient drift, with q = -qₑ for an electron
+        drift_factor = particle.γ * mₑ / (-qₑ * B_gc_mag)
+        v_drift = drift_factor .* (
+            v_par_mag^2 .* cross(b̂, κ) .+
+            (v_gyro_mag^2 / 2) .* cross(b̂, SVector(grad_B...)) ./ B_gc_mag
+        )
+    else
+        v_drift = SVector(0.0, 0.0, 0.0)
+    end
+
+    # Perpendicular velocity = drift + gyration; v∥ chosen so that |v| gives exactly E
+    v_perp_total = v_drift .+ v_gyro
+    v_par = direction * sqrt(particle.v0_mag^2 - sum(abs2, v_perp_total))
+    vx, vy, vz = v_par .* b̂ .+ v_perp_total
+
+    # Particle one gyroradius from the guiding centre, from the gyration only:
+    # r = r_gc - γ m (v_gyro × B) / (q B²), with q = -qₑ for an electron
+    if guiding_center
+        v_cross_B = cross(v_gyro, SVector(B_gc[1], B_gc[2], B_gc[3]))
+        offset_factor = particle.γ * mₑ / (qₑ * B_gc_mag^2)
+        x = r_gc.x + offset_factor * v_cross_B[1]
+        y = r_gc.y + offset_factor * v_cross_B[2]
+        z = r_gc.z + offset_factor * v_cross_B[3]
+    else
+        x, y, z = r_gc.x, r_gc.y, r_gc.z
     end
 
     # Variable for tracking the time
-    #t_current = 0.0
     t_current = Float64(t_start)
 
     # Variable to detect and count bounces
@@ -150,23 +203,15 @@ function boris_mover(
         r_array[1, :] .= (x, y, z)
         v_array[1, :] .= (vx, vy, vz)
         t_array[1] = t_current
-        α_array[1] = α_start
+        α_array[1] = α_start        # NOTE: Guiding center pitch-angle, might be slightly off in a plot
         E_array[1] = kinetic_energy_from_velocity(sqrt(vx^2 + vy^2 + vz^2), particle.γ)
     end
 
     # Keep track of phase if wave is to be considered
     Ψ_current = isnothing(wave) ? 0.0 : wave.Ψ0
 
-    # Get the magnetic fieldstrength at the start of the run, for addaptive resolution
-    B_ref = norm(particle.magnetic_field(Cartesian(x, y, z)))
-
-    #===
-
-    Update the particle and fill the arrays containing the trajectory
-
-    ===#
+    # Update the particle and fill the arrays containing the trajectory
     for i in 2:(steps + 1)
-
         # Background fields
         B = particle.magnetic_field(Cartesian(x, y, z))
         Bx, By, Bz = B[1], B[2], B[3]
@@ -199,42 +244,32 @@ function boris_mover(
             Ez += w.δE[3]
         end
 
-        # Find current magnitude and direction of the magnetic field
+        # Find current magnitude and direction of the magnetic field (possibly with wave)
         B_mag = sqrt(Bx^2 + By^2 + Bz^2)
         b̂x, b̂y, b̂z = Bx/B_mag, By/B_mag, Bz/B_mag
 
         # Find current Lorentz factor
-        # NOTE: Added, verify!
-        v_mag_now = sqrt(vx^2 + vy^2 + vz^2)
-        γ_now = particle.γ == 1.0 ? 1.0 : 1 / sqrt(1 - (v_mag_now / c₀)^2)
+        v_mag_current = sqrt(vx^2 + vy^2 + vz^2)
+        γ_current = particle.γ == 1.0 ? 1.0 : 1 / sqrt(1 - (v_mag_current / c₀)^2)
 
         # Define cyclotron frequency and period for current timestep
-        Ω_e = (B_mag * abs(qₑ)) / (γ_now * mₑ)
+        Ω_e = (B_mag * abs(qₑ)) / (γ_current * mₑ)
         T = 2π / Ω_e
 
-        # Define adaptive timestep, halving the resolution when the field strength has decreased by more than 30%
-        # TODO: Add logic to also increase resolution when approaching the ionosphere
-        # TODO: Figure out if the logic here must be reversed
-        steps_per_gyro = B_mag > 3.0 * B_ref ? (resolution / 2) : resolution
-        dt = T / steps_per_gyro #resolution
+        # Define adaptive timestep
+        # TODO: Test speed of the solver, if it is very slow, consider adjusting resolution based on position in some way
+        dt = T / resolution
 
         # Half electric acceleration
-        # NOTE: Added γ, verify!
-        q_prime = dt * (-qₑ) / (2 * mₑ * γ_now)
+        q_prime = dt * (-qₑ) / (2 * mₑ * γ_current)
 
-        #===
-
-        This is the core Boris-scheme!
-
-        ===#
-
+        #-------------------------------The core Boris scheme-------------------------------
         # Half electric acceleration
         vx_minus = vx + q_prime * Ex
         vy_minus = vy + q_prime * Ey
         vz_minus = vz + q_prime * Ez
 
         # Magnetic rotation vector
-        # NOTE: Added, verify!
         θ_half = 0.5 * Ω_e * dt
         h_scale = tan(θ_half) / θ_half
         hx = h_scale * q_prime * Bx
@@ -284,6 +319,7 @@ function boris_mover(
                             α_FP=nothing,
                             E_FP=nothing,
                             n_bounces=count_bounces ? n_bounces : nothing,
+                            timed_out=false,
                         )
                     else
                         return (
@@ -292,6 +328,7 @@ function boris_mover(
                             α_FP=nothing,
                             E_FP=nothing,
                             n_bounces=count_bounces ? n_bounces : nothing,
+                            timed_out=false,
                         )
                     end
                 end
@@ -299,7 +336,7 @@ function boris_mover(
             # If not, update current parallel velocity to previous parallel velocity
             v_par_previous = v_par_current
         end
-
+        #-----------------------------------------------------------------------------------
         # Update the position
         x += vx * dt
         y += vy * dt
@@ -363,6 +400,7 @@ function boris_mover(
                     α_FP=α_FP,
                     E_FP=E_FP,
                     n_bounces=count_bounces ? n_bounces : nothing,
+                    timed_out=false,
                 )
             else
                 return (
@@ -371,6 +409,7 @@ function boris_mover(
                     α_FP=α_FP,
                     E_FP=E_FP,
                     n_bounces=count_bounces ? n_bounces : nothing,
+                    timed_out=false,
                 )
             end
         end
@@ -392,6 +431,7 @@ function boris_mover(
             α_FP=nothing,
             E_FP=nothing,
             n_bounces=count_bounces ? n_bounces : nothing,
+            timed_out=true,
         )
     else
         return (
@@ -400,6 +440,7 @@ function boris_mover(
             α_FP=nothing,
             E_FP=nothing,
             n_bounces=count_bounces ? n_bounces : nothing,
+            timed_out=true,
         )
     end
 end
