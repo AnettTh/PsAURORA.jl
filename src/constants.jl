@@ -13,3 +13,12 @@ const z_ionosphere = 600e3              # Height of the ionosphere [m]
 const eV_in_J      = 1.602176634e-19    # Electron volt in Joules [J]
 const BE           = 3.11e-5            # Magnetic field strength at Earth [T] (??)
 const ε₀           = 8.8541878188e-12   # Vacuum permeability [F/m]
+
+const my_6_favorite_colors = [
+    "#E69F00",
+    "#56B4E9",
+    "#009E73",
+    "#0072B2",
+    "#D55E00",
+    "#CC79A7",
+]
