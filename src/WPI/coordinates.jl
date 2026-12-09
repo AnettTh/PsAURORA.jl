@@ -78,7 +78,7 @@ const STATIONS = Dict(
     :tromso       => (69.66, 18.94, 0.0),
     :sodankyla    => (67.37, 26.63, 0.0),
 )
-
+# TODO: Add IO to this?
 function LTPReference(name::Symbol)
     haskey(STATIONS, name) || error(
         "Unknown station :$name, available: $(join(keys(STATIONS), ", "))"
