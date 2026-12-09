@@ -114,6 +114,7 @@ function particle_transit(
     get_FP::Bool=true,
     store_trajectory::Bool=false,
     t_start::Real=0.0,
+    φ0::Union{Real, Nothing}=nothing,
 )
 
     # Index on the line where the particle and wave meets
@@ -136,40 +137,50 @@ function particle_transit(
             stop_when_bouncing=true,
             r_resonance=r_resonance,
             t_start=t_start,
+            φ0=φ0,
         )
 
-        # If the particle precipitates, return the TOF
-        # TODO: Figure out how to solve this! One for bounce, one for "did not reach"?
-        if !get_FP
-            return isnothing(result.FP) ? nothing : result.t
-        else
-            # NOTE: Can also add energy and number of bounces
-            if store_trajectory
-                return isnothing(result.FP) ?
-                (t=nothing,
-                FP=nothing,
-                α_FP=nothing,
-                position=result.position,
-                velocity=result.velocity,
-                α_array=result.α) :
-
-                (t=result.t,
-                FP=result.FP,
-                α_FP=result.α_FP,
-                position=result.position,
-                velocity=result.velocity,
-                α_array=result.α)
-
+        # Return ∞ if the partice timed out
+        if result.timed_out
+            if !get_FP
+                return Inf
+            elseif store_trajectory
+                return (t=Inf, FP=nothing, α_FP=nothing, position=result.position,
+                        velocity=result.velocity, α_array=result.α)
             else
-                return isnothing(result.FP) ?
-                (t=nothing,
-                FP=nothing,
-                α_FP=nothing) :
-
-                (t=result.t,
-                FP=result.FP,
-                α_FP=result.α_FP)
+                return (t=Inf, FP=nothing, α_FP=nothing)
             end
+        end
+
+        # From here on, the particle either bounced (FP is nothing) or precipitated
+        bounced = isnothing(result.FP)
+
+        if !get_FP
+            if bounced
+                return nothing
+            else
+                return result.t
+            end
+        end
+
+        # NOTE: Can also add energy and number of bounces
+        if bounced
+            t_out, fp_out, α_fp_out = nothing, nothing, nothing
+        else
+            t_out, fp_out, α_fp_out = result.t, result.FP, result.α_FP
+        end
+
+        if store_trajectory
+            return (
+                t=t_out,
+                FP=fp_out,
+                α_FP=α_fp_out,
+                position=result.position,
+                velocity=result.velocity,
+                α_array=result.α,
+            )
+        else
+            return (t=t_out, FP=fp_out, α_FP=α_fp_out)
         end
     end
 
@@ -413,6 +424,7 @@ function wave_particle_interaction(
     θ::Float64=0.0,
     n::Int=1,
     get_FP::Bool=true,
+    φ0::Union{Real, Nothing}=nothing,
 )
     # Calculate wave-launch time based on given model
     t_l = wave_launch_time(wave, ω_grid)
@@ -425,8 +437,8 @@ function wave_particle_interaction(
     for (i, ω) in enumerate(ω_grid)
         resonance = point_of_resonance(ω, particle, fieldline, plasma, wave; θ=θ, n=n)
 
-        # For conbinations that don't resonate
-        if isnothing(resonance) #|| isnan(λ_res)
+        # Formconbinations that don't resonate
+        if isnothing(resonance)
             TOF[i] = NaN
             continue
         end
@@ -448,7 +460,8 @@ function wave_particle_interaction(
             use_boris=use_boris,
             field_dependent=field_dependent,
             get_FP=get_FP,
-            t_start=t_l[i]
+            t_start=t_l[i],
+            φ0=φ0,
         )
 
         if get_FP
@@ -461,8 +474,16 @@ function wave_particle_interaction(
             t_e = p_t_result
         end
 
-        # Total time = wave-to-λ + particle-to-ionosphere + delay of current ω based on wave
-        TOF[i] = isnothing(t_e) ? 0.0 : t_w + t_e + t_l[i]
+        if isnothing(t_e)
+            # Bounced
+            TOF[i] = 0.0
+        elseif isinf(t_e)
+            # Timed out
+            TOF[i] = Inf
+        else
+            # Precipitated! TOF = wave-to-λ + particle-to-ionosphere + delay of current ω
+            TOF[i] = t_w + t_e + t_l[i]
+        end
     end
     return get_FP ? (TOF=TOF, FP=FP, α_FP=α_FP) : TOF
 end
@@ -497,5 +518,3 @@ function wave_particle_interaction(
         return result[1]
     end
 end
-
-# TODO: Look into one with minimal input, constructing particles and plasma?
