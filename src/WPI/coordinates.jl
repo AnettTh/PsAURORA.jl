@@ -78,7 +78,7 @@ const STATIONS = Dict(
     :tromso       => (69.66, 18.94, 0.0),
     :sodankyla    => (67.37, 26.63, 0.0),
 )
-# TODO: Add IO to this?
+
 function LTPReference(name::Symbol)
     haskey(STATIONS, name) || error(
         "Unknown station :$name, available: $(join(keys(STATIONS), ", "))"
@@ -89,6 +89,15 @@ end
 
 function LTPReference(lat_deg, lon_deg, alt_m=0.0; location::Symbol=:custom)
     return LTPReference(Float64(lat_deg), Float64(lon_deg), Float64(alt_m), location)
+end
+
+function Base.show(io::IO, ref::LTPReference)
+    println(io, "LTPReference:")
+    println(io, "  Location  = :$(ref.location)")
+    println(io, "  Latitude  = $(round(ref.lat_deg, digits=2))°")
+    println(io, "  Longitude = $(round(ref.lon_deg, digits=2))°")
+    print(io,   "  Altitude  = $(round(ref.alt_m, digits=1)) m")
+    return nothing
 end
 
 #-------------------------------MAKING COORDINATE TRANSFORMS--------------------------------
@@ -195,7 +204,7 @@ end
 
 function axis_SM(t::DateTime)
     # TODO: Make the struct to calculate this accurately! Now uses 2020-coefficients for everything
-    m̂ = dipole_axis_GEO()#year=year(t))   # m̂, unit vector to the north geomagnetic pole
+    m̂ = dipole_axis_GEO(t)              # m̂, unit vector to the north geomagnetic pole
     ŝ = sun_unit_vector_GEO(t)          # ŝ, connects the sun and the Earth center
 
     ŷ = normalize(cross(m̂, ŝ))
@@ -210,17 +219,27 @@ function dipole_tilt(t::DateTime)
     return ps
 end
 
-function dipole_axis_GEO(;year::Int=2020)
+const IGRF_DIPOLE_COEFFICIENTS = [
+    #(yyyy,  g10     ,  g11    , h11    )
+     (2005, -29554.63, -1669.05, 5077.99),
+     (2010, -29496.57, -1586.42, 4944.26),
+     (2015, -29441.46, -1501.77, 4795.99),
+     (2020, -29403.41, -1451.37, 4653.35),
+     (2025, -29350.00, -1410.30, 4545.50),
+]
+
+function dipole_axis_GEO(t::DateTime)
     # Coefficients from IGRF-14
-    if year == 2007
-        g10, g11, h11 = -29554.63, -1669.05, 5077.99
-    elseif year == 2020
-        g10, g11, h11 = -29403.41, -1451.37, 4653.35
-    elseif year == 2025
-        g10, g11, h11 = -29350.0, -1410.3, 4545.5
-    else
-        throw(ArgumentError("You have to look up more IGRF-coefficients to use this year"))
-    end
+    t_year = year(t) + (dayofyear(t) - 1) / daysinyear(t)
+
+    # Find the epoch closest to the event time
+    i_closest = argmin([abs(t_year - row[1]) for row in IGRF_DIPOLE_COEFFICIENTS])
+    epoch, g10, g11, h11 = IGRF_DIPOLE_COEFFICIENTS[i_closest]
+
+    # Throw error if the epoch is outside of the table range
+    abs(t_year - epoch) ≤ 2.5 || throw(
+        ArgumentError("Year $(round(t_year, digits=2)) is not in the current IGRF epoch table.")
+    )
 
     m = [g11, h11, g10]
     return -m / norm(m)
