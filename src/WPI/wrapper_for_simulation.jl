@@ -86,8 +86,8 @@ function run_wave_particle_interaction(
                 ωs,
                 particle,
                 fieldline,
-                plasma;
-                wave=wave,
+                plasma,
+                wave;
                 n=n,
                 φ0=φ0_grid[iφ]
             )
