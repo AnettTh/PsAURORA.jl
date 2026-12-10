@@ -102,8 +102,11 @@ export wave_transit, electron_transit, parallel_wavenumber, wave_chirp
 include("WPI/particle_tracer.jl")
 export boris_mover
 
-include("WPI/simulation_wrapper.jl")
+include("WPI/wrapper_for_simulation.jl")
 export run_wave_particle_interaction
+
+include("WPI/wrapper_for_boris.jl")
+export run_particle_tracer
 
 #-------------
 include("model.jl")
@@ -152,7 +155,7 @@ include("simulation/run.jl")
 export run!
 
 include("utilities.jl")
-export v_of_E, mu_avg, beam_weight
+export v_of_E, mu_avg, beam_weight, get_git_info, as_vector
 
 include("analysis/analysis_types.jl")
 export VolumeExcitationResult, ColumnExcitationResult, IeTopResult,
