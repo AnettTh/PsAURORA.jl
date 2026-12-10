@@ -4,15 +4,15 @@ using Dates
 ## Make storage for the data, name file with some characteristic, or add to notes!
 timestamp = Dates.format(now(), "yyyy-mm-dd_HHMMSS")
 outfile = "data/EnergyTimePosition/$(timestamp).jld2"
-notes = "Purpose: Slightly bigger test to check if the results still make sense after " *
+notes = "Purpose: Slightly EVEN bigger test to check if the results still make sense after " *
         "adjusting the boris mover."
 
 ## Grids with TOF(E, μ0, ω, Ψ0)
-E_grid = range(7e3, 40e3, length=10)
-α0_grid = [1.5, 5.0]
-ω_fracs = range(0.1, 0.5, length=5)
-Ψ0_grid = range(0, 2π, length=5)[1:end-1]
-φ0_grid = range(0, 2π, length=5)[1:end-1]
+E_grid = 10 .^ range(log10(7e3), log10(40e3), length=15)
+α0_grid = [1.5, 2.0, 3.0, 5.0]
+ω_fracs = range(0.1, 0.5, length=10)
+Ψ0_grid = range(0, 2π, length=9)[1:end-1]
+φ0_grid = range(0, 2π, length=9)[1:end-1]
 
 ## Define the storm conditions
 t = DateTime("2020-12-21T02:00:00")
