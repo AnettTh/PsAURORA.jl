@@ -6,30 +6,31 @@ using Roots
     wave_transit(
     ω,
     λ_resonance,
-    particle::ParticleState,
+    fieldline::AbstractFieldLine,
     plasma::PlasmaState;
     field_dependent::Bool=true,
-    )
+)
 
 Calculates the transit time of the whistler wave from the equator to the resonance latitude.
 
 By either using a field-independent model (Miyoshi and Saito, 2012) or a field-dependent
 model (Hsieh et al. 2022), where the latter is default. The function calculates the time it
-takes for the wave specified by the frequency `ω`, the particle- and plasma state, traveling
-from the source region (equator) to the resonance latitude `λ_resonance`. Note that the
-result is given as an absolute value, meaning that there is no information about the
+takes for the wave specified by the frequency `ω`, to travel from the source region
+(equator) to the resonance latitude `λ_resonance` along the specified `fieldline`. Note that
+the result is given as an absolute value, meaning that there is no information about the
 direction of the wave propagation.
 
 # Arguments
 
 - `ω`: Wave angular frequency of the whistler wave [rad/s].
 - `λ_resonance`: The latitude of the resonance region (0.0 is equator) [rad].
-- `particle`: Structure holding the particle state.
+- `fieldline`: Struct holding information about the field line from the station found by
+  using the magnetic field.
 - `plasma`: Structure holding the state of the plasma on a latitude grid.
 
 # Keyword Arguments
 
-- `field_dependent`: Decides which model to use, default is the field-dependent one.
+- `field_dependent`: Decides which model to use, default is `true`.
 
 # Returns
 
@@ -69,36 +70,53 @@ end
 
 """
     particle_transit(
-    particle,
+    particle::ParticleState,
+    fieldline::AbstractFieldLine,
     λ_resonance;
-    wave::Union{WaveState, Nothing}=nothing
-    V_r=nothing,
+    wave::Union{WaveState, Nothing}=nothing,
     field_dependent::Bool=true,
     use_boris::Bool=true,
-    )
+    get_FP::Bool=true,
+    store_trajectory::Bool=false,
+    t_start::Real=0.0,
+    φ0::Union{Real, Nothing}=nothing,
+)
+
 
 Calculates the transit time of the particle from the resonance latitude to the ionosphere.
 
-Either using a field-independent model (Miyoshi and Saito, 2012) or a field-dependent
-model (Hsieh et al. 2022), the transit time, i.e. the time it takes a particle to travel
-from the resonance region `λ_resonance` to the ionsophere, is calculated. The particle can
-either travel freely, by setting `wave=nothing`, or can be subject to wave-particle
-interactions, by passing also a `wave` to the function. To allow for the use of different
-resonances `n`, the resonance velocity `V_r` can also be passed, allowing the function to
-decide the hemisphere of the resonance latitude `λ_res` and direction of travel.
+Either by integrating along the fieldline using a field-independent model
+(Miyoshi and Saito, 2012) or a field-dependent model (Hsieh et al. 2022), or by running a
+particle tracer, the time it takes a particle to travel from the resonance region
+`λ_resonance` to the ionsophere, is calculated. The particle can either travel freely, by
+setting `wave=nothing`, or can be subject to wave-particle interactions, by passing also a
+`wave` to the function. The function can return either just the time-of-flight, or include
+the footpoint by setting `get_FP` to `true`, and also the full trajectory by setting
+`store_trajectory` to `true`. Also the relative starting-time of the particle is specified,
+to be able to account for the modulation in the wave. The initial phase of the gyromotio for
+the particle `φ0` can either be specified, or set to `nothing`, which defaults back to
+whatever is stored in the particle struct.
 
 # Arguments
 
-- `particle`: Structure holding the particle state.
-- `λ_resonance`: The latitude of the resonance region (0.0 is equator) [rad].
+- `particle`: Struct holding the particle state.
+- `fieldline`: Struct holding information about the field line from the station found by
+  using the magnetic field.
+- `λ_resonance`: The latitude of the resonance region [rad].
 
 # Keyword Arguments
 
 - `wave`: Struct holding information about the wave (modulation and amplitude), default is
   `nothing`, i.e. no WPI considered.
-- `V_r`: Resonance velocity of the particle [m/s].
-- `field_dependent`: Decides which model to use, default is `true`.
-- `use_boris`: Option to use the boris-mover to find the time-of-flight, default is `false`.
+- `field_dependent`: Decides which model to use if integrating, default is `true`.
+- `use_boris`: Option to use the boris-mover to find the time-of-flight, default is `true`.
+- `get_FP`: Option to store and return the footpoint of the particle, default is `true`.
+- `store_trajectory`: Option to store and return the full trajectory of the particle,
+  default is `false`.
+- `t_start`: Starting time of the particle transit, relative to some global reference [s].
+  Default is `0.0`.
+- `φ0`: Initial phase of the gyration of the particle, set to the particles initial
+  gyrophase if nothing is given, default is `nothing`.
 
 # Returns
 
@@ -243,31 +261,42 @@ Calculate the resonance latitude for the defined particle with a whistler mode w
 
 Depending on the frequency of the wave, the state of the particle and the state of the
 plasma, the resonance latitude in a magnetic field is found. `n` denotes the harmonic, `1`
-being the default value. Also returns the resonant velocity, used to decide where the
-particles resonate from. For example, for n=1, the wave resonate with particles moving in
-the opposite direction of the wave vector, meaning that particles precipitating in the
-northern hemisphere comes from latitudes in the southern hemisphere.
+being the default value, belonging to the fundamental cyclotron resonance. Also returns the
+resonant velocity, used to decide where the particles resonate from. For example, for n=1,
+the wave resonate with particles moving in the opposite direction of the wave vector,
+meaning that particles precipitating in the northern hemisphere comes from latitudes in the
+southern hemisphere.
 
 # Arguments
 
 - `ω` or `ω_grid`: Either the frequency or a grid of frequencoes of the wave [rad/s].
-- `particle`: Structure holding the state of the particle.
-- `plasma`: Structure holding the state of the plasma on a latitude grid.
+- `particle`: Struct holding the state of the particle.
+- `fieldline`: Struct holding information about the field line from the station found by
+  using the magnetic field.
+- `plasma`: Struct holding the state of the plasma on a latitude grid.
+- `wave`: Struct holding the state of the wave.
 
 # Keyword Arguments
 
-- `θ`: WNA, default is `0.0` (ducted).
+- `θ`: W-ave-normal-angle, default is `0.0` (ducted).
 - `n`: Resonance number, default is `1` (cyclotron resonance).
-- `fast`: Option to use pre-computed values to also decide field strength. Avoids evaluating
-  the Tsyganenko model (i.e. is faster), but result is less smooth. Default is `false`.
 - `wave_direction`: Decides which direction the wave launces, default being `-1` which is
   anti-parallel with the magnetic field.
 
 # Returns
 
-- The latitude of resonance for the given frequency, particle and plasma [rad].
-- The resonance velocity, used to decide which hemsiphere the resonating particles are
-  located in [m/s].
+A named tuple `(; λ, r, v, i)`, or `nothing` if the resonance condition is not met anywhere
+along the field line:
+
+- `λ`: Magnetic latitude of the resonance [rad].
+- `r`: Position of the resonance as a `Cartesian`, in SM [m].
+- `v`: Resonant parallel velocity, where the sign gives the direction along `b̂`.
+- `i`: Index on the fieldline just before the resonance (lies between `i` and `i + 1`).
+
+# throws
+
+- `ArgumentError`: If `wave_direction` gets an invalid input, or if `plasma` is not build
+  from the same `fieldline` as given to the function.
 """
 function point_of_resonance(
     ω::Float64,
@@ -290,9 +319,6 @@ function point_of_resonance(
     # Decide on the direction of the wave and the particle
     wave_along_b = wave.wave_along_b
     v_par_sign   = -sign(particle.μ0)
-    wave_along_b * v_par_sign == -1 || throw(ArgumentError(
-        "Wave and particle propagate in the same direction along b̂, so no cyclotron resonance is possible"
-    ))
 
     # Calculate the resonance condition at point `i`, where zero gives resonance
     function resonance_condition(i)
@@ -320,8 +346,21 @@ function point_of_resonance(
 
     # Find the indices where `f` changes sign and is not-empty
     is_crossing(j) = !isnan(f[j]) && !isnan(f[j+1]) && f[j] * f[j+1] < 0
-    i = findfirst(is_crossing, 1:length(f)-1)
-    isnothing(i) && return nothing
+
+
+    # Only the part of the line the wave reaches: from the equator towards its footpoint    # <<< NEW
+    i_eq = fieldline.i_eq                                                                   # <<< NEW
+    wave_goes_to_end = (wave_along_b == 1) == fieldline.B_along_index                       # <<< NEW
+    if wave_goes_to_end                                                                     #........
+        # equator → north (end of the line)                                                 # <<< NEW
+        search = i_eq:(length(f) - 1)                                                       # <<< NEW
+    else                                                                                    # .......
+        # equator → south (start of the line)                                               # <<< NEW
+        search = (i_eq - 1):-1:1                                                            # <<< NEW
+    end                                                                                     # <<< NEW
+    i_position = findfirst(j -> is_crossing(j), search)                                     # <<<
+    isnothing(i_position) && return nothing                                                 # .......
+    i = search[i_position]                                                                  # <<< NEW
 
     # Use linear interpolation to find the root between point i and i+1
     weight = f[i] / (f[i] - f[i+1])
@@ -349,7 +388,14 @@ function point_of_resonance(
     wave::WaveState;
     kwargs...
 )
-    return [point_of_resonance(ω, particle, fieldline, plasma, wave; kwargs...) for ω in ω_grid]
+    return [point_of_resonance(
+        ω,
+        particle,
+        fieldline,
+        plasma,
+        wave;
+        kwargs...
+    ) for ω in ω_grid]
 end
 
 
@@ -417,8 +463,8 @@ function wave_particle_interaction(
     ω_grid::AbstractVector,
     particle::ParticleState,
     fieldline::AbstractFieldLine,
-    plasma::PlasmaState;
-    wave::Union{WaveState, Nothing}=nothing, # TODO: Make wave non-kwarg!!
+    plasma::PlasmaState,
+    wave::WaveState;
     use_boris::Bool=true,
     field_dependent::Bool=true,
     θ::Float64=0.0,
@@ -493,8 +539,8 @@ function wave_particle_interaction(
     ω::Real,
     particle::ParticleState,
     fieldline::AbstractFieldLine,
-    plasma::PlasmaState;
-    wave::WaveState,
+    plasma::PlasmaState,
+    wave::WaveState;
     get_FP::Bool=true,
     kwargs...
 )
@@ -502,8 +548,8 @@ function wave_particle_interaction(
         [ω],
         particle,
         fieldline,
-        plasma;
-        wave=wave,
+        plasma,
+        wave;
         get_FP=get_FP,
         kwargs...
     )
