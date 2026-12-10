@@ -148,8 +148,8 @@ for (iΨ, Ψ0) in enumerate(Ψ0_grid)
             ωs,
             p,
             fieldline,
-            plasma;
-            wave=wave,
+            plasma,
+            wave;
             get_FP=true,
         )
 
