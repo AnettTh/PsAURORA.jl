@@ -144,8 +144,10 @@ function boris_mover(
             return SVector(B_here[1], B_here[2], B_here[3]) ./ B_here_mag, B_here_mag
         end
 
+        # Gyro center vector
         r_gc_vec = SVector(r_gc.x, r_gc.y, r_gc.z)
-        h = 1e3                                 # finite-difference step [m], ≪ R_c
+        # Finite-difference step [m], ≪ R_c
+        h = 1e3
 
         # Curvature vector κ = (b̂·∇)b̂, central difference along b̂
         b_ahead, _ = field_direction_and_strength(r_gc_vec .+ h .* b̂)
@@ -368,12 +370,7 @@ function boris_mover(
         end
 
 
-        #===
-
-        Return if the particle precipitates
-
-        ===#
-        # TODO: Change variable names in the named tuples?
+        # Return if the particle precipitates
         if x^2 + y^2 + z^2 ≤ r_ionosphere^2
             # NOTE: Not necessary, consider to remove it
             # Interpolate point after crossing back to the exact(ish) ionosphere
@@ -425,11 +422,7 @@ function boris_mover(
         end
     end
 
-    #===
-
-    Return result if the simulation times out (n_T is exceeded).
-
-    ===#
+    # Return result if the simulation times out (n_T is exceeded)
     if store_trajectory
         return (
             position=r_array,
@@ -464,7 +457,10 @@ function boris_mover(
     kwargs...,
 )
     res = point_of_resonance(ω, particle, fieldline, wave.plasma, wave)
-    isnothing(res) && return nothing           # no resonance, nothing to simulate
+
+    # No resonance → nothing to simulate
+    isnothing(res) && return nothing
+
     t_start = wave_launch_time(wave, [ω])[1]
     return boris_mover(particle; wave=wave, r_resonance=res.r, t_start=t_start, kwargs...)
 end
