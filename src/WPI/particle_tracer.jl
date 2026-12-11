@@ -338,6 +338,7 @@ function boris_mover(
         end
         #-----------------------------------------------------------------------------------
         # Update the position
+        x_previous, y_previous, z_previous = x, y, z    # NOTE: For interpolation, can be removed
         x += vx * dt
         y += vy * dt
         z += vz * dt
@@ -374,9 +375,18 @@ function boris_mover(
         ===#
         # TODO: Change variable names in the named tuples?
         if x^2 + y^2 + z^2 ≤ r_ionosphere^2
+            # NOTE: Not necessary, consider to remove it
+            # Interpolate point after crossing back to the exact(ish) ionosphere
+            r_previous = sqrt(x_previous^2 + y_previous^2 + z_previous^2)
+            r_new = sqrt(x^2 + y^2 + z^2)
+            f = (r_previous - r_ionosphere) / (r_previous - r_new)
+            x_fp = x_previous + f * (x - x_previous)
+            y_fp = y_previous + f * (y - y_previous)
+            z_fp = z_previous + f * (z - z_previous)
+            t_fp = (t_current - dt) + f * dt
 
             # Find the current pitch angle
-            b̂_fp, _, _, _ = magnetic_basis(particle.magnetic_field(Cartesian(x, y, z)))
+            b̂_fp, _, _, _ = magnetic_basis(particle.magnetic_field(Cartesian(x_fp, y_fp, z_fp)))
             v_mag_fp = sqrt(vx^2 + vy^2 + vz^2)
             v_par_fp = vx*b̂_fp[1] + vy*b̂_fp[2] + vz*b̂_fp[3]
             α_FP = acos(clamp(abs(v_par_fp) / v_mag_fp, 0, 1.0))
@@ -404,8 +414,8 @@ function boris_mover(
                 )
             else
                 return (
-                    t=t_current - t_start,
-                    FP=(x, y, z),
+                    t=t_fp - t_start,
+                    FP=(x_fp, y_fp, z_fp),
                     α_FP=α_FP,
                     E_FP=E_FP,
                     n_bounces=count_bounces ? n_bounces : nothing,
