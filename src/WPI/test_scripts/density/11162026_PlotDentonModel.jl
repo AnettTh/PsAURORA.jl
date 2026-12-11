@@ -1,39 +1,28 @@
 using AURORA
 using CairoMakie
+using Dates
 
-## Define method
-duct_enhancement = 0.0
-station = :sodankyla
+## Standard set-up
+ref = LTPReference(:sodankyla)
+conditions = StormConditions(DateTime("2020-12-21T02:00:00"), 2.0, -28.0, 0.0, 2.0)
+magnetic_field = TsyganenkoMagneticField(conditions)
+fieldline = StationFieldLine(magnetic_field, ref.location)
 
-## Define magnetic field
-t = DateTime("2020-12-21T02:00:00")
-pdyn = 2.0
-dst = -28.0
-byimf = 0.0
-bzimf = 2.0
-
-magnetic_field = TsyganenkoMagneticField(
-    t;
-    pdyn=pdyn,
-    dst=dst,
-    byimf=byimf,
-    bzimf=bzimf
-)
-
-## Define magnetic fieldline
-fieldline = StationFieldLine(magnetic_field, ref, t)
+density = DentonDensity(fieldline)
+plasma = PlasmaState(density)
+n_e = plasma.n_e
 
 ## Make figure
 fig = Figure(size=(800, 400))
 ax  = Axis(fig[1, 1];
     xlabel = "Rₚₑᵣₚ [RE]",
     ylabel = "Z (SM) [RE]",
-    title  = "Electron density for $(station) at $t",
+    title  = "Electron density for $(ref.location) at $(conditions.t)",
     aspect = DataAspect(),
 )
 
 ## Colormap and global density range for consistent colorbar
-log_n = log10.(n_e)
+log_n = log10.(plasma.n_e)
 clims = extrema(log_n)
 
 # Meridional projection, signed so the nightside is negative
@@ -60,4 +49,4 @@ Colorbar(fig[1, 2];
 )
 
 xlims!(ax, 0, -10)
-save("src/WPI/test_scripts/density/figures/11192026_TsyganenkoDentonDensity.png", fig)
+#save("src/WPI/test_scripts/density/figures/11192026_TsyganenkoDentonDensity.png", fig)
