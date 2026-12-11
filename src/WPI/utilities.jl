@@ -152,3 +152,72 @@ function load_precipitated(file; keep=(:E, :α0), flatten=false)
         grids=kept_grids,     # values along each kept dimension
     )
 end
+
+function list_cases(data; outcome=:precipitated)
+    # With shape [E, α0, ω, Ψ0, φ0]
+    TOF = data["TOF"]
+
+    # Which samples to select
+    if outcome == :precipitated
+        selected = findall(x -> isfinite(x) && x > 0, TOF)
+    elseif outcome == :resonant
+        selected = findall(!isnan, TOF)
+    elseif outcome == :bounced
+        selected = findall(==(0.0), TOF)
+    elseif outcome == :timed_out
+        selected = findall(isinf, TOF)
+    else
+        throw(ArgumentError(
+            "outcome must be :precipitated, :resonant, :bounced or :timed_out"
+        ))
+    end
+
+    # Find the cases with the correct outcome
+    cases = []
+    for idx in selected
+        iE, iα, iω, iΨ, iφ = Tuple(idx)
+        push!(cases, (
+            E=data["E_grid"][iE],              # [eV]
+            α0=data["α0_grid"][iα],            # [°]
+            ω_frac=data["ω_fracs"][iω],        # [Ωₑ at the equator]
+            Ψ0=data["Ψ0_grid"][iΨ],            # [rad]
+            φ0=data["φ0_grid"][iφ],            # [rad]
+            TOF=TOF[idx],                      # [s] as stored
+            index=idx,                         # position in the TOF array
+        ))
+    end
+    return cases
+end
+
+function setup_from_params(params)
+    # From the parameters given, recover exact set-up as saved with some file
+    conditions = StormConditions(
+        DateTime(params.t);
+        pdyn=params.pdyn,
+        dst=params.dst,
+        byimf=params.byimf,
+        bzimf=params.bzimf
+    )
+    magnetic_field = TsyganenkoMagneticField(conditions)
+    fieldline = StationFieldLine(magnetic_field, params.station)
+    plasma = PlasmaState(DentonDensity(fieldline; duct_enhancement=params.duct_enhancement))
+    modulation = ChirpModulation(plasma, params.chirp_duration)
+    amplitude = ConstantAmplitude(params.Bw)
+
+    return (; magnetic_field, fieldline, plasma, modulation, amplitude)
+end
+
+function build_case(case, setup)
+
+    particle = ParticleState(case.E, -cosd(case.α0), setup.fieldline)
+    wave = WaveState(
+        setup.modulation,
+        setup.amplitude,
+        setup.plasma,
+        setup.fieldline;
+        Ψ0=case.Ψ0
+    )
+    ω = case.ω_frac * setup.plasma.Ω_e_eq
+
+    return (; particle, wave, ω)
+end
