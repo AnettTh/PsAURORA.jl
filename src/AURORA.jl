@@ -71,7 +71,7 @@ include("WPI/denton_density.jl")
 export ne_denton, denton_density_model
 
 include("WPI/make_density.jl")
-export AbstractDensityModel, ConstantDensity, DentonDensity, electron_density
+export AbstractDensityModel, FieldDependentDensity, DentonDensity, electron_density
 
 include("WPI/analytical_results.jl")
 export minimal_resonance_energy
