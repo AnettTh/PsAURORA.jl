@@ -4,7 +4,6 @@ using ProgressMeter
 using CairoMakie
 using JLD2
 
-## TODO: Rerun this with corrected particle tracer
 ## Configuration
 duct_enhancement = 0.0
 station = :sodankyla

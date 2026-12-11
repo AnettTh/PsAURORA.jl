@@ -45,7 +45,6 @@ wave = WaveState(modulation, amplitude, plasma, fieldline)
 FP = fill(NaN, 3, length(E))
 progress = Progress(length(particle))
 Threads.@threads :greedy for i in eachindex(particle)
-    # TODO: Re-run with complete WPI
     result = wave_particle_interaction(ω, particle[i], fieldline, plasma; wave=wave)
     #result = boris_mover(particle[i], fieldline, wave; ω=ω)
     if !isnothing(result.FP)
