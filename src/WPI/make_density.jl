@@ -1,7 +1,7 @@
 using LinearAlgebra
 
 # Density models for plasma electron number density along field lines.
-# Implements AbstractDensityModel interface with ConstantDensity and DentonDensity.
+# Implements AbstractDensityModel interface with FieldDependentDensity and DentonDensity.
 
 """
     AbstractDensityModel
@@ -10,15 +10,41 @@ Abstract type for electron density models along magnetic field lines.
 """
 abstract type AbstractDensityModel end
 
-# TODO: Make this into the ∝ B²(?)-model, for comparison?
 """
-    ConstantDensity(n_e)
+    FieldDependentDensity(fieldline::AbstractFieldLine, n_eq)
 
-Constant electron density model.
+Density model where nₑ ∝ B², i.e. has a constant ratio ωₚₑ / Ωₑ along the field line.
+
+# Fields
+
+- `n_eq`: Electron density at the magnetic equator [m⁻³].
+- `B_eq`: Field strength at the magnetic equator [T].
+- `magnetic_field`: Magnetic field model used to evaluate the current field-strength `|B|`.
+- `fieldline`: The field line used to build the magnetic field model.
+- `duct_enhancement`: Fraction of density enhancement, 0.0 is used when `not-ducted`.
 """
-struct ConstantDensity <: AbstractDensityModel
-    n_e::Float64    # Electron number density [m⁻³]
+struct FieldDependentDensity{F<:AbstractMagneticField, L<:AbstractFieldLine} <: AbstractDensityModel
+    n_eq::Float64
+    B_eq::Float64
+    magnetic_field::F
+    fieldline::L
+    duct_enhancement::Float64
 end
+
+function FieldDependentDensity(
+    fieldline::AbstractFieldLine,
+    n_eq;
+    duct_enhancement::Float64=0.0
+)
+    return FieldDependentDensity(
+        Float64(n_eq),
+        fieldline.B_eq,
+        fieldline.magnetic_field,
+        fieldline,
+        duct_enhancement,
+    )
+end
+
 
 """
     DentonDensity
@@ -48,7 +74,7 @@ end
 
 """
     DentonDensity(fieldline::AbstractFieldLine; duct_enhancement::Float64=0.0)
-    DentonDensity(::typeof(dipole_field), L::Real; duct_enhancement::Float64=0.0)
+    DentonDensity(fieldline::AbstractFieldLine, L::Real; duct_enhancement=0.0)
 
 Constructor for running the Denton density model with either arbitrary magnetic field, or
 using an analytical solution for a dipole field.
@@ -69,8 +95,7 @@ using an analytical solution for a dipole field.
 
 """
 function DentonDensity(fieldline::AbstractFieldLine; duct_enhancement::Float64=0.0)
-    # If the max distance is above the treshold, use the threshold as the bin. Still throws
-    # for lower limit
+    # If max distance is above treshold, use threshold as bin. Still throws for lower limit
     R_eq = fieldline.r_eq / RE
     L_bin = min(R_eq, 8.2)
 
@@ -85,56 +110,61 @@ function DentonDensity(fieldline::AbstractFieldLine; duct_enhancement::Float64=0
         )
 end
 
-function DentonDensity(magnetic_field::DipoleMagneticField, L::Real; duct_enhancement=0.0)
+function DentonDensity(fieldline::AbstractFieldLine, L::Real; duct_enhancement::Float64=0.0)
     R_max = Float64(L) * RE
-    return DentonDensity(R_max, 0.0, duct_enhancement, L, L, magnetic_field)
+    return DentonDensity(
+        R_max,
+        0.0,
+        duct_enhancement,
+        L,
+        L,
+        fieldline.magnetic_field,
+        fieldline
+    )
 end
 
 
 """
     electron_density(model::AbstractDensityModel, position::Cartesian)
-    electron_density(model::ConstantDensity, L, λ)
 
 Compute the electron number density at a position, using the given density model.
 
-The `Cartesian` form works for all density models. The `(L, λ)` form is only defined for
-`ConstantDensity`, which does not depend on position.
-
-The models are also callable: `model(position)` and `model(L, λ)` are the same as
-`electron_density(model, position)` and `electron_density(model, L, λ)`.
+The `Cartesian` form works for all density models. The models are also callable:
+`model(position)` is the same as `electron_density(model, position)`.
 
 # Arguments
 
 - `model`: Density model used for the computation.
 - `position`: Position in SM coordinates [m].
-- `L`: L-shell of current position.
-- `λ`: Magnetic latitude of current position [rad].
 
 # Returns
 
 - Electron number density [m⁻³]. For `DentonDensity` this also include the duct enhancement.
 """
-function electron_density(model::ConstantDensity, L, λ)
-    return model.n_e
-end
-
 function electron_density(model::DentonDensity, position::Cartesian)
     n_e = denton_density_model(position, model.R_max, model.L_Denton_bin)
     return n_e * (1.0 + model.duct_enhancement)
 end
 
-function electron_density(model::ConstantDensity, position::Cartesian)
-    return model.n_e
+function electron_density(model::FieldDependentDensity, position::Cartesian)
+    B_here = norm(model.magnetic_field(position))
+    return model.n_eq * (B_here / model.B_eq)^2
 end
 
-# Make both callable as functions
-(model::ConstantDensity)(L, λ) = electron_density(model, L, λ)
+# Make callable as functions
 (model::AbstractDensityModel)(position::Cartesian) = electron_density(model, position)
 
 # Multi-line version, used at the REPL
 function Base.show(io::IO, d::DentonDensity)
     println(io, "DentonDensity:")
     println(io, "  L-bin used       = $(d.L_Denton_bin)")
-    println(io, "  Duct enhancement = $(d.duct_enhancement)")
+    print(io,   "  Duct enhancement = $(d.duct_enhancement)")
+    return nothing
+end
+
+function Base.show(io::IO, d::FieldDependentDensity)
+    println(io, "FieldDependentDensity:")
+    println(io,   "  Equatorial density = $(round(d.n_eq / 1e6, digits=3)) cm⁻³ (n ∝ B²)")
+    print(io,     "  Duct enhancement   = $(d.duct_enhancement)")
     return nothing
 end
