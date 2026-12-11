@@ -44,7 +44,6 @@ function get_magnetic_field(
 )
     @info "get_magnetic_field called from:" stacktrace()[2:5]
     # Make unique name for the file
-    # NOTE: Might also need to add more info, such as tsyg kwargs
     model = magnetic_field isa TsyganenkoMagneticField ? "tsyg" : "dipole"
     filename = joinpath(
         cache_dir,

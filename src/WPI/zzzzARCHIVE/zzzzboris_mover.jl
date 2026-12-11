@@ -1,7 +1,6 @@
 using AURORA
 using LinearAlgebra: norm, cross
 
-# TODO: Make version with: source to ionsosphere, any magnetic field, E, δE and δB, γ included.
 """
     boris_mover_TOF(
     magnetic_field,
@@ -63,7 +62,6 @@ function boris_mover_TOF(
     resolution > 0 || throw(ArgumentError("Resolution must be positive"))
 
     # Find total number of steps reqired
-    # TODO: Look into if defining n_T like this is necessary
     steps = Int(n_T * resolution)
 
     # Initial position, velocity and TOF

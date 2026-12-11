@@ -163,7 +163,6 @@ function OLDboris_mover(
             r_mag = sqrt(x^2 + y^2 + z^2)
             λ_current = asin(z / r_mag)
 
-            # NOTE: Placeholder, this only matters if the amplitude of the wave depends on the position
             s_current = 0.0
 
             # Find perturbation and update the current field
@@ -194,13 +193,10 @@ function OLDboris_mover(
         T = 2π / Ω_e
 
         # Define adaptive timestep, halving the resolution when the field strength has decreased by more than 30%
-        # TODO: Add logic to also increase resolution when approaching the ionosphere
-        # TODO: Figure out if the logic here must be reversed
         #steps_per_gyro = B_mag > 3.0 * B_ref ? (resolution / 2) : resolution
         dt = T / resolution # steps_per_gyro
 
         # Half electric acceleration
-        # NOTE: Added γ, verify!
         q_prime = dt * (-qₑ) / (2 * mₑ)
 
         #-------------------------------The core Boris scheme-------------------------------
@@ -210,7 +206,6 @@ function OLDboris_mover(
         vz_minus = vz + q_prime * Ez
 
         # Magnetic rotation vector
-        # NOTE: Added, verify!
         hx = q_prime * Bx
         hy = q_prime * By
         hz = q_prime * Bz
@@ -280,7 +275,6 @@ function OLDboris_mover(
         z += vz * dt
 
         # Update the phase, if wave is to be considered
-        # TODO: Check that this works for waves propagating in any direction, still being righthanded
         if !isnothing(wave)
             # The current velocity parallel to the magnetic field b̂
             v_parallel = vx*b̂x + vy*b̂y + vz*b̂z
@@ -309,7 +303,6 @@ function OLDboris_mover(
         Return if the particle precipitates
 
         ===#
-        # TODO: Change variable names in the named tuples?
         if x^2 + y^2 + z^2 ≤ r_ionosphere^2
 
             # Find the current pitch angle

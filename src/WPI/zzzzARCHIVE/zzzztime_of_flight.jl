@@ -76,7 +76,6 @@ end
 
 
 #===================================Run preferred method===================================#
-# IDEA: Rewrite this to also fit with the WPI-versions?
 """
     time_of_flight(
     E_eV,
@@ -157,7 +156,6 @@ function time_of_flight(
 
         return result.tof
 
-    # NOTE: This is a placeholder! Remove or change.
     elseif propagation == :WPI_field_independent
         tof = 1.0
 
