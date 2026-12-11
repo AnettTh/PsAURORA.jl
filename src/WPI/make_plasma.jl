@@ -22,7 +22,7 @@ Cold plasma parameters along a magnetic field line, as a function of magnetic la
 
     PlasmaState(
     fieldline::AbstractFieldLine,
-    ne_model::DentonDensity;
+    ne_model::AbstractDensityModel;
     lb_low=0.1,
     lb_high=0.5,
     n_ω=5,
@@ -46,7 +46,7 @@ end
 
 function PlasmaState(
     fieldline::AbstractFieldLine,
-    ne_model::DentonDensity;
+    ne_model::AbstractDensityModel;
     lb_low=0.1,
     lb_high=0.5,
     n_ω=5,
@@ -72,7 +72,7 @@ function PlasmaState(
     return PlasmaState(fieldline.λs, n_e, Ω_e, ω_pe, ω_lb, ne_model, Ω_e_eq)
 end
 
-function PlasmaState(ne_model::DentonDensity; kwargs...)
+function PlasmaState(ne_model::AbstractDensityModel; kwargs...)
     return PlasmaState(ne_model.fieldline, ne_model; kwargs...)
 end
 
