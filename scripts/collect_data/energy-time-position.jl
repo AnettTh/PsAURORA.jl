@@ -9,11 +9,11 @@ notes = "Running a full(ish?) simulation with corrected boris-mover and such, wi
 
 
 ## Grids with TOF(E, μ0, ω, Ψ0)
-E_grid = 10 .^ range(log10(7e3), log10(40e3), length=50)
-α0_grid = [1.5, 3.0, 5.0]
-ω_fracs = range(0.1, 0.5, length=10)
-Ψ0_grid = range(0, 2π, length=9)[1:end-1]
-φ0_grid = range(0, 2π, length=9)[1:end-1]
+E_grid = 10 .^ range(log10(7e3), log10(40e3), length=5)
+α0_grid = [1.5]
+ω_fracs = range(0.1, 0.5, length=3)
+Ψ0_grid = range(0, 2π, length=5)[1:end-1]
+φ0_grid = range(0, 2π, length=5)[1:end-1]
 
 ## Define the storm conditions
 t = DateTime("2020-12-21T02:00:00")
