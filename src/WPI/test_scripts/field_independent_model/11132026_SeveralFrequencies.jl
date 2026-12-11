@@ -23,7 +23,7 @@ ref = LTPReference(station)
 fieldline = StationFieldLine(magnetic_field, ref, t)
 
 ## Define the particle
-α0 = 0.5        # NOTE: If this is above the loss-cone, returns TOF=0.0
+α0 = 0.5
 μ0 = -cos(deg2rad(α0))
 E_grid = [7e3, 10e3, 15e3, 20e3, 30e3, 40e3]
 particles = [ParticleState(E, μ0, fieldline) for E in E_grid]
