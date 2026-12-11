@@ -86,7 +86,7 @@ end
 ## Pitch-angle plot
 fig = Figure(size=(900, 600)) #1200, 450))
 
-Label(fig[0, :], "Pitch-angle evolution for $(station) at $(t)";
+Label(fig[0, :], "Pitch-angle evolution for $(ref.location) at $(t)";
     fontsize  = 18,
     font      = :bold,
     tellwidth = false,
@@ -102,8 +102,8 @@ plot_pitchangle!(ax_dipole, results_dipole, E_grid, colors)
 
 ## Add info to Legend
 info = [
-    "bzimf = $(bzimf) nT",
-    "dst = $(dst) nT",
+    "bzimf = $(conditions.bzimf) nT",
+    "dst = $(conditions.dst) nT",
     "α₀ = $(round(rad2deg(acos(-μ0)), digits=1))°",
 ]
 

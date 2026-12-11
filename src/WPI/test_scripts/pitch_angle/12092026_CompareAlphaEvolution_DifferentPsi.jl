@@ -21,8 +21,10 @@ fieldline_dipole = StationFieldLine(dipole, ref.location, t)
 ## Define the particles
 α0 = 1.5
 μ0 = -cos(deg2rad(α0))
+E = 10822.77245971524
+ω_frac = 0.1
+φ0 = 0.0
 
-E = 15e3
 particle_tsyg = ParticleState(E, μ0, fieldline_tsyg)
 particle_dipole = ParticleState(E, μ0, fieldline_dipole)
 
@@ -35,7 +37,7 @@ plasma_dipole = PlasmaState(density_dipole)
 
 ## Define a wave
 amplitude = ConstantAmplitude(100e-12)
-Ψ0_grid = range(0, 2π, length=6)[1:end-1]
+Ψ0_grid = range(0, 2π, length=5)[1:end-1]
 waves_tsyg = [WaveState(
     ChirpModulation(plasma_tsyg, 0.2),
     amplitude,
@@ -61,13 +63,17 @@ results_dipole = Vector{Any}(nothing, length(Ψ0_grid))
         particle_tsyg,
         fieldline_tsyg,
         waves_tsyg[i];
-        store_trajectory=true
+        ω=ω_frac*plasma_tsyg.Ω_e_eq,
+        store_trajectory=true,
+        φ0=φ0,
     )
     results_dipole[i] = boris_mover(
         particle_dipole,
         fieldline_dipole,
         waves_dipole[i];
-        store_trajectory=true)
+        ω=ω_frac*plasma_dipole.Ω_e_eq,
+        store_trajectory=true,
+        φ0=φ0)
 end
 
 
@@ -123,6 +129,6 @@ Legend(fig[1:2, 2], ax_tsyg)
 
 
 #save("src/WPI/test_scripts/pitch_angle/figures/11192026_CompareAlphaEvolution_DifferentPsi.png", fig)
-#ylims!(ax_tsyg, -0.1, 15.0)
-#xlims!(ax_tsyg, 0.1, 0.5)
+ylims!(ax_tsyg, -0.1, 20.0)
+xlims!(ax_tsyg, 0.1, 0.5)
 #save("src/WPI/test_scripts/pitch_angle/figures/11192026_CompareAlphaEvolution_DifferentPsi_zoomed.png", fig)
