@@ -5,7 +5,7 @@ using LinearAlgebra
 using Printf
 
 ## Find a precipitated sample in the data
-file = "data/EnergyTimePosition/2026-12-10_082844.jld2"
+file = "data/EnergyTimePosition/2026-12-11_131819.jld2"
 data = load(file)
 TOF = data["TOF"]                                       # [E, α0, ω, Ψ0, φ0]
 params = data["params"]
@@ -18,15 +18,12 @@ E = data["E_grid"][iE]                  # [eV]
 ω_frac = data["ω_fracs"][iω]
 Ψ0 = data["Ψ0_grid"][iΨ]                # [rad]
 φ0 = data["φ0_grid"][iφ]                # [rad]
-@printf(
-    "E = %.1f keV, α₀ = %.1f°, ω = %.2f Ωₑ, Ψ₀ = %.0f°, φ₀ = %.0f°, TOF = %.4f s\n",
-    E / 1e3,
-    α0,
-    ω_frac,
-    rad2deg(Ψ0),
-    rad2deg(φ0),
-    TOF[idx]
-)
+println(E / 1e3)
+println(α0)
+println(ω_frac)
+println(rad2deg(Ψ0))
+println(rad2deg(φ0))
+println(TOF[idx])
 
 ## Set-up from the parameters stored in the file
 conditions = StormConditions(
