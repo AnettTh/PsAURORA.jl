@@ -404,8 +404,8 @@ end
     ω_grid::AbstractVector,
     particle::ParticleState,
     fieldline::AbstractFieldLine,
-    plasma::PlasmaState;
-    wave::Union{WaveState, Nothing}=nothing, # TODO: Make wave non-kwarg!!
+    plasma::PlasmaState,
+    wave::Union{WaveState, Nothing}=nothing;
     use_boris::Bool=true,
     field_dependent::Bool=true,
     θ::Float64=0.0,
@@ -418,8 +418,8 @@ end
     ω::Real,
     particle::ParticleState,
     fieldline::AbstractFieldLine,
-    plasma::PlasmaState;
-    wave::WaveState,
+    plasma::PlasmaState,
+    wave::WaveState;
     get_FP::Bool=true,
     kwargs...
 )
