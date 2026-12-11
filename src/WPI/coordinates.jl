@@ -203,7 +203,6 @@ function sun_unit_vector_GEO(t::DateTime)
 end
 
 function axis_SM(t::DateTime)
-    # TODO: Make the struct to calculate this accurately! Now uses 2020-coefficients for everything
     m̂ = dipole_axis_GEO(t)              # m̂, unit vector to the north geomagnetic pole
     ŝ = sun_unit_vector_GEO(t)          # ŝ, connects the sun and the Earth center
 
