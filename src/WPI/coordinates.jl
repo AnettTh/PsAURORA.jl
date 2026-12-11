@@ -228,19 +228,46 @@ const IGRF_DIPOLE_COEFFICIENTS = [
      (2025, -29350.00, -1410.30, 4545.50),
 ]
 
+const IGRF_DIPOLE_SECULAR_VARIATION = (g10=12.6, g11=10.0, h11=-21.5)
+
 function dipole_axis_GEO(t::DateTime)
-    # Coefficients from IGRF-14
+    # Time as a decimal year
     t_year = year(t) + (dayofyear(t) - 1) / daysinyear(t)
 
-    # Find the epoch closest to the event time
-    i_closest = argmin([abs(t_year - row[1]) for row in IGRF_DIPOLE_COEFFICIENTS])
-    epoch, g10, g11, h11 = IGRF_DIPOLE_COEFFICIENTS[i_closest]
+    first_epoch = IGRF_DIPOLE_COEFFICIENTS[1][1]
+    last_epoch = IGRF_DIPOLE_COEFFICIENTS[end][1]
 
-    # Throw error if the epoch is outside of the table range
-    abs(t_year - epoch) ≤ 2.5 || throw(
-        ArgumentError("Year $(round(t_year, digits=2)) is not in the current IGRF epoch table.")
-    )
+    # Throw an error outside the range the coefficients are valid for
+    first_epoch ≤ t_year ≤ last_epoch + 5 || throw(ArgumentError(
+        "Year $(round(t_year, digits=2)) is outside the IGRF table " *
+        "($first_epoch – $(last_epoch + 5))."
+    ))
 
+    if t_year ≥ last_epoch
+        # After the last epoch: extrapolate with the secular variation
+        _, g10_last, g11_last, h11_last = IGRF_DIPOLE_COEFFICIENTS[end]
+        years_after = t_year - last_epoch
+
+        g10 = g10_last + IGRF_DIPOLE_SECULAR_VARIATION.g10 * years_after
+        g11 = g11_last + IGRF_DIPOLE_SECULAR_VARIATION.g11 * years_after
+        h11 = h11_last + IGRF_DIPOLE_SECULAR_VARIATION.h11 * years_after
+    else
+        # Find the two epochs around the event time
+        i = 1
+        while IGRF_DIPOLE_COEFFICIENTS[i + 1][1] ≤ t_year
+            i += 1
+        end
+        epoch_a, g10_a, g11_a, h11_a = IGRF_DIPOLE_COEFFICIENTS[i]
+        epoch_b, g10_b, g11_b, h11_b = IGRF_DIPOLE_COEFFICIENTS[i + 1]
+
+        # Linear interpolation: weight 0 at epoch_a, 1 at epoch_b
+        w = (t_year - epoch_a) / (epoch_b - epoch_a)
+        g10 = (1 - w) * g10_a + w * g10_b
+        g11 = (1 - w) * g11_a + w * g11_b
+        h11 = (1 - w) * h11_a + w * h11_b
+    end
+
+    # Unit vector towards the northern geomagnetic pole
     m = [g11, h11, g10]
     return -m / norm(m)
 end
