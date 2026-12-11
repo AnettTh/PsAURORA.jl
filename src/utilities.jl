@@ -325,36 +325,3 @@ function interpolate_profile(data_values, data_altitude_km, target_altitude_m;
 
     return interpolated
 end
-
-
-"""
-    as_vector(x)
-
-Turn a scalar or a collection into a `Vector{Float64}`, allowing a single value to be passed
-where a grid is expected.
-"""
-function as_vector(x)
-    return Float64.(vec([x;]))
-end
-
-
-"""
-    get_git_info()
-
-Return the short commit hash of the repo and whether it has uncommitted changes.
-"""
-function get_git_info()
-    git_hash = try
-        readchomp(`git -C $(pkgdir(@__MODULE__)) rev-parse --short HEAD`)
-    catch
-        "unknown"
-    end
-
-    git_dirty = try
-        !isempty(readchomp(`git -C $(pkgdir(@__MODULE__)) status --porcelain`))
-    catch
-        missing
-    end
-
-    return git_hash, git_dirty
-end
