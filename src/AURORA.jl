@@ -155,7 +155,9 @@ include("simulation/run.jl")
 export run!
 
 include("utilities.jl")
-export v_of_E, mu_avg, beam_weight, get_git_info, as_vector
+export v_of_E, mu_avg, beam_weight
+include("WPI/utilities.jl")
+export get_git_info, as_vector, load_precipitated
 
 include("analysis/analysis_types.jl")
 export VolumeExcitationResult, ColumnExcitationResult, IeTopResult,
