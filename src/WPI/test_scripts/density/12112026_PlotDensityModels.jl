@@ -33,7 +33,7 @@ fig = Figure(size=(550, 500))
 Label(fig[0, 1], "Electron density for $(ref.location) at $(conditions.t)"; font=:bold)
 
 θ = range(0, 2π, length=100)
-panels = [("Denton's density model", log_n_denton), ("nₑ ∝ B²", log_n_B2)]     # <<< CHANGED (one list)
+panels = [("Denton's density model", log_n_denton), ("nₑ ∝ B²", log_n_B2)]
 
 axes = Axis[]
 for (row, (name, log_n)) in enumerate(panels)
@@ -41,7 +41,7 @@ for (row, (name, log_n)) in enumerate(panels)
         xlabel="Rₚₑᵣₚ [RE]",
         ylabel="Z (SM) [RE]",
         aspect=DataAspect(),
-        title=name,                                                               # <<< CHANGED
+        title=name,
     )
 
     # Earth
@@ -61,4 +61,4 @@ hidexdecorations!(axes[1]; grid=false)
 # One colorbar for both panels
 Colorbar(fig[1:2, 2]; colormap=:turbo, limits=clims, label="log₁₀(nₑ) [m⁻³]")
 
-fig
+save("src/WPI/test_scripts/density/figures/12142026_DentonVsB2.png", fig)
