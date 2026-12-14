@@ -145,13 +145,18 @@ pre-defined for comparisons over several runs.
 - The polynomial fits for both the east-west-drift and the onset-time, as specified by the
   `KWARGS`.
 """
-function load_drift_and_onset(data; iα=1, q_dx=0.0, q_t=0.0, degree=2, t_ref=nothing)
+function load_drift_and_onset(data; iα=1, q_dx=0.0, q_t=0.0, degree=2, t_ref=nothing, n_E_bins=nothing)
 
     # Load and shape the data
     E_keV = data["E_grid"] ./ 1e3
 
-    TOF_all = data["TOF"][:, iα, :, :]          # [E, ω, Ψ0]
-    FP_all = data["FP"][:, :, iα, :, :]        # [xyz, E, ω, Ψ0] in SM [m]
+    TOF_α = selectdim(data["TOF"], 2, iα)          # [E, ω, Ψ0, φ0]
+    n_E = size(TOF_α, 1)
+    TOF_all = reshape(collect(TOF_α), n_E, :)       # [E, sample]
+
+    FP_α = selectdim(data["FP"], 3, iα)             # [xyz, E, ω, Ψ0, φ0]
+    FP_all = reshape(collect(FP_α), 3, n_E, :)      # [xyz, E, sample]
+    n_samples = size(FP_all, 3)
 
     # Reference station and time for the SM → ENU conversion
     params = data["params"]
@@ -159,49 +164,64 @@ function load_drift_and_onset(data; iα=1, q_dx=0.0, q_t=0.0, degree=2, t_ref=no
     t_sim = DateTime(params.t)
 
     # Get the East component of every footpoint relative to the station [m]
-    n_E = size(FP_all, 2)
-    n_ω = size(FP_all, 3)
-    n_Ψ = size(FP_all, 4)
-    east_all = fill(NaN, n_E, n_ω, n_Ψ)
-
-    for iΨ in 1:n_Ψ
-        for iω in 1:n_ω
-            for iE in 1:n_E
-                # Convert and keep only the east-component
-                fp  = FP_all[:, iE, iω, iΨ]
-                enu = FP_to_ENU(fp, ref, t_sim)
-                east_all[iE, iω, iΨ] = enu[1]
-            end
+    east_all = fill(NaN, n_E, n_samples)
+    for i_sample in 1:n_samples
+        for iE in 1:n_E
+            fp = FP_all[:, iE, i_sample]
+            enu = FP_to_ENU(fp, ref, t_sim)
+            east_all[iE, i_sample] = enu[1]
         end
     end
 
     # Set the reference-time
     t0_global = isnothing(t_ref) ? global_time_reference(data) : t_ref
 
-    dx_border = fill(NaN, n_E)
-    t_onset   = fill(NaN, n_E)
-
-    # Collect the samples of the chosen quantile, skipping those of no precipitation
-    for iE in 1:n_E
-        # Valid precipitated samples at this energy, over all ω, Ψ0
-        east_E = east_all[iE, :, :]
-        TOF_E = TOF_all[iE, :, :]
-        valid = @. isfinite(east_E) & isfinite(TOF_E) & (TOF_E > 0)
-
-        if !any(valid)
-            continue
+    # Energy bins: each original energy is its own bin, or log-spaced coarser bins
+    if isnothing(n_E_bins)
+        bin_of_energy = collect(1:n_E)
+        n_bins = n_E
+    else
+        n_bins = n_E_bins
+        edges = 10 .^ range(log10(E_keV[1]), log10(E_keV[end]), length=n_bins + 1)
+        bin_of_energy = zeros(Int, n_E)
+        for iE in 1:n_E
+            # Last edge included in the last bin
+            bin_of_energy[iE] = min(searchsortedlast(edges, E_keV[iE]), n_bins)
         end
-
-        # Convert to km and global reference time
-        dx_samples = east_E[valid] ./ 1e3          # [km]
-        t_samples  = TOF_E[valid] .- t0_global     # [s]
-
-        # Get the datapoints to use
-        dx_border[iE] = quantile(dx_samples, q_dx)
-        t_onset[iE]   = quantile(t_samples, q_t)
     end
 
-    return polynomial_fit(E_keV, dx_border, degree), polynomial_fit(E_keV, t_onset, degree)
+    # Pool the precipitated samples of all energies in each bin
+    dx_samples_bin = [Float64[] for _ in 1:n_bins]
+    t_samples_bin = [Float64[] for _ in 1:n_bins]
+    E_samples_bin = [Float64[] for _ in 1:n_bins]
+
+    for iE in 1:n_E
+        # Valid precipitated samples at this energy, over all ω, Ψ0 (and φ0)
+        east_E = east_all[iE, :]
+        TOF_E = TOF_all[iE, :]
+        valid = @. isfinite(east_E) & isfinite(TOF_E) & (TOF_E > 0)
+
+        b = bin_of_energy[iE]
+        append!(dx_samples_bin[b], east_E[valid] ./ 1e3)           # [km]
+        append!(t_samples_bin[b], TOF_E[valid] .- t0_global)        # [s]
+        append!(E_samples_bin[b], fill(E_keV[iE], count(valid)))    # [keV]
+    end
+
+    # One point per bin: chosen quantile of the pooled samples, at their mean energy
+    E_bin = fill(NaN, n_bins)
+    dx_border = fill(NaN, n_bins)
+    t_onset = fill(NaN, n_bins)
+    for b in 1:n_bins
+        isempty(t_samples_bin[b]) && continue
+        E_bin[b] = sum(E_samples_bin[b]) / length(E_samples_bin[b])
+        dx_border[b] = quantile(dx_samples_bin[b], q_dx)
+        t_onset[b] = quantile(t_samples_bin[b], q_t)
+    end
+
+    # Fit over the bins that have samples (empty bins are NaN and skipped by the fit)
+    ok = isfinite.(E_bin)
+    return polynomial_fit(E_bin[ok], dx_border[ok], degree),
+           polynomial_fit(E_bin[ok], t_onset[ok], degree)
 end
 
 # TODO: Make `p` here a struct
@@ -274,7 +294,7 @@ struct EdgeFits
     data_params::NamedTuple
 end
 
-function EdgeFits(file; α_deg, edge, q_dx=nothing, q_t=0.0, degree=2)
+function EdgeFits(file; α_deg, edge, q_dx=nothing, q_t=0.0, degree=2, n_E_bins=nothing)
     # Check that the choice of edge is valid
     edge in (:west, :east) || error("edge must be :west or :east, got :$edge")
     if isnothing(q_dx)
@@ -304,6 +324,7 @@ function EdgeFits(file; α_deg, edge, q_dx=nothing, q_t=0.0, degree=2)
         q_t=q_t,
         degree=degree,
         t_ref=t_ref,
+        n_E_bins=n_E_bins,
     )
 
     return EdgeFits(
