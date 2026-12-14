@@ -5,7 +5,7 @@ using CairoMakie
 using Printf
 
 ## Load the file
-file = "data/EnergyTimePosition/2026-12-10_082844.jld2"
+file = "data/EnergyTimePosition/2026-12-11_082907.jld2"
 data = load(file)
 
 TOF = data["TOF"]                  # [E, α0, ω, Ψ0, φ0]
@@ -66,6 +66,7 @@ ref = LTPReference(params.station)
 t_sim = DateTime(params.t)
 t_ref = global_time_reference(data)
 
+##
 fig = Figure(size=(900, 400))
 ax_t = Axis(fig[1, 1]; xlabel="Arrival time t − t₀ [s]", ylabel="E [keV]")
 ax_x = Axis(fig[1, 2]; xlabel="East of station [km]", ylabel="E [keV]")
@@ -96,10 +97,37 @@ for i_group in 1:n_groups
         E_points;
         color=group_colors[i_group],
         alpha=0.7,
-        markersize=12,
+        markersize=6,
         label=group_label(group_values[i_group]),
     )
-    scatter!(ax_x, east_points, E_points; color=group_colors[i_group], alpha=0.7, markersize=12)
+    scatter!(
+        ax_x,
+        east_points,
+        E_points;
+        color=group_colors[i_group],
+        alpha=0.7,
+        markersize=6,
+    )
+end
+
+## Fitted curves from EdgeFits, one per pitch angle
+edge = :west                                     # :west or :east
+for (iα, α0) in enumerate(α0_grid)
+    fits = try
+        EdgeFits(file; α_deg=α0, edge=edge)
+    catch err
+        @warn "No fit for α₀ = $(α0)°" exception=err
+        continue
+    end
+
+    # Evaluate only over the energies the fits were made from [keV]
+    E_fit = range(fits.dx_fit.x0, fits.dx_fit.x1, length=200)
+
+    # Same colour as the scatter when colouring by α₀, otherwise black
+    line_color = color_by == 2 ? group_colors[iα] : :black
+
+    lines!(ax_t, fits.t0_fit.(E_fit), E_fit; color=line_color, linewidth=2)
+    lines!(ax_x, fits.dx_fit.(E_fit), E_fit; color=line_color, linewidth=2)
 end
 
 linkyaxes!(ax_t, ax_x)
