@@ -14,7 +14,8 @@ function run_wave_particle_interaction(
     chirp_duration=0.2,    # [s]
     Bw=100e-12,            # [T]
     n=1,
-    notes=""
+    notes="",
+    denton_density=true,
 )
 
     # Name file and specify folder
@@ -44,7 +45,7 @@ function run_wave_particle_interaction(
     magnetic_field = TsyganenkoMagneticField(condition)
     fieldline = StationFieldLine(magnetic_field, station)
 
-    density = DentonDensity(fieldline; duct_enhancement=duct_enhancement)
+    density = denton_density ? DentonDensity(fieldline; duct_enhancement=duct_enhancement) : FieldDependentDensity(fieldline, 7.7*1e6; duct_enhancement=duct_enhancement)
     plasma = PlasmaState(density)
 
     modulation = ChirpModulation(plasma, chirp_duration)
@@ -118,6 +119,7 @@ function run_wave_particle_interaction(
         duct_enhancement = duct_enhancement,
         chirp_duration   = modulation.t_duration,
         Bw               = amplitude.Bw,
+        denton_density   = denton_density,
 
         notes = "Additional information:\n" *
                 "├── TOF [s]: NaN = no resonance, 0.0 = bounced, inf = timed out," *
