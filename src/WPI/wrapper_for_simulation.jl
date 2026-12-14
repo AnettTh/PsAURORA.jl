@@ -130,6 +130,17 @@ function run_wave_particle_interaction(
 
     ## Save result
     jldsave(outfile; E_grid, α0_grid, ω_fracs, Ψ0_grid, φ0_grid, TOF, FP, α_FP, params)
+
+    n_total = length(TOF)
+    n_precipitated = count(x -> isfinite(x) && x > 0, TOF)
+    run_time = canonicalize(round(DateTime(params.date_ended) - DateTime(date_started), Second))
+
     println("Saved to $(outfile)")
-    return (; TOF, FP, α_FP, E_grid, α0_grid, ω_fracs, Ψ0_grid, φ0_grid, params)
+    println("  Grid: $(nE) E × $(nα) α₀ × $(nω) ω × $(nΨ) Ψ₀ × $(nφ) φ₀ = $(n_total) samples")
+    println("  No resonance: $(count(isnan, TOF)), bounced: $(count(==(0.0), TOF)), " *
+            "timed out: $(count(isinf, TOF)), precipitated: $(n_precipitated) " *
+            "($(round(100 * n_precipitated / n_total, digits=2)) %)")
+    println("$notes \n")
+    println("Run time: $run_time")
+    return nothing
 end
