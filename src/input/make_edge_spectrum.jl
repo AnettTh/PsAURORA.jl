@@ -224,7 +224,7 @@ function load_drift_and_onset(data; iα=1, q_dx=0.0, q_t=0.0, degree=2, t_ref=no
            polynomial_fit(E_bin[ok], t_onset[ok], degree)
 end
 
-# TODO: Make `p` here a struct
+
 """
     number_flux(E_low, E_high, α_rad, p; n=20)
 
