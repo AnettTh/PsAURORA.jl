@@ -16,6 +16,7 @@ function run_wave_particle_interaction(
     n=1,
     notes="",
     denton_density=true,
+    n_eq=7e6,
 )
 
     # Name file and specify folder
@@ -45,7 +46,12 @@ function run_wave_particle_interaction(
     magnetic_field = TsyganenkoMagneticField(condition)
     fieldline = StationFieldLine(magnetic_field, station)
 
-    density = denton_density ? DentonDensity(fieldline; duct_enhancement=duct_enhancement) : FieldDependentDensity(fieldline, 7.7*1e6; duct_enhancement=duct_enhancement)
+    if denton_density
+        density = DentonDensity(fieldline; duct_enhancement=duct_enhancement)
+    else
+        density = FieldDependentDensity(fieldline, n_eq; duct_enhancement=duct_enhancement)
+    end
+
     plasma = PlasmaState(density)
 
     modulation = ChirpModulation(plasma, chirp_duration)
@@ -120,6 +126,7 @@ function run_wave_particle_interaction(
         chirp_duration   = modulation.t_duration,
         Bw               = amplitude.Bw,
         denton_density   = denton_density,
+        n_eq             = denton_density ? NaN : n_eq,
 
         notes = "Additional information:\n" *
                 "├── TOF [s]: NaN = no resonance, 0.0 = bounced, inf = timed out," *
@@ -133,16 +140,26 @@ function run_wave_particle_interaction(
     ## Save result
     jldsave(outfile; E_grid, α0_grid, ω_fracs, Ψ0_grid, φ0_grid, TOF, FP, α_FP, params)
 
+    # Count precipitations
     n_total = length(TOF)
     n_precipitated = count(x -> isfinite(x) && x > 0, TOF)
-    run_time = canonicalize(round(DateTime(params.date_ended) - DateTime(date_started), Second))
 
+    # Calculate total run-time
+    run_time = canonicalize(
+        round(DateTime(params.date_ended) - DateTime(date_started), Second)
+    )
+
+    # Print informative message
     println("Saved to $(outfile)")
-    println("  Grid: $(nE) E × $(nα) α₀ × $(nω) ω × $(nΨ) Ψ₀ × $(nφ) φ₀ = $(n_total) samples")
-    println("  No resonance: $(count(isnan, TOF)), bounced: $(count(==(0.0), TOF)), " *
-            "timed out: $(count(isinf, TOF)), precipitated: $(n_precipitated) " *
-            "($(round(100 * n_precipitated / n_total, digits=2)) %)")
+    println(
+        "  Grid: $(nE) E × $(nα) α₀ × $(nω) ω × $(nΨ) Ψ₀ × $(nφ) φ₀ = $(n_total) samples"
+    )
+    println("  No resonance: $(count(isnan, TOF))")
+    println("  Bounced: $(count(==(0.0), TOF))")
+    println("  Timed out: $(count(isinf, TOF))")
+    println("  Precipitated: $(n_precipitated) " *
+            "($(round(100 * n_precipitated / n_total, digits=2)) %) \n")
     println("$notes \n")
-    println("Run time: $run_time")
+    println("  Run time: $run_time")
     return nothing
 end
