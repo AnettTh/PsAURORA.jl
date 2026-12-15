@@ -27,7 +27,8 @@ E_list = [7e3, 15e3, 30e3, 40e3]
 particles = [ParticleState(E, μ0, fieldline) for E in E_list]
 
 ## Define the plasma
-density = DentonDensity(fieldline)
+#density = DentonDensity(fieldline)
+density = FieldDependentDensity(fieldline, 6e6)
 plasma = PlasmaState(fieldline, density)
 
 ## Define a wave
@@ -65,7 +66,7 @@ for k in eachindex(E_list)
     for i in eachindex(Ψ0_grid)
         isnothing(results[k, i]) && continue
         E0 = results[k, i].E[1]
-        lines!(ax, results[k, i].time, ((results[k, i].E .- E0) ./ E0) .* 100;
+        lines!(ax, results[k, i].t, ((results[k, i].E .- E0) ./ E0) .* 100;
             color=energy_color)
     end
     lines!(ax, [NaN], [NaN], color=energy_color, label="$(E_list[k] / 1e3) keV")
@@ -86,6 +87,7 @@ for row in 1:n_rows, col in 1:n_cols
     col > 1 && hideydecorations!(panel_axes[row, col]; grid=false)
 end
 
+##
 xlims!(panel_axes[1, 1], 0.0, 1.5)
 xlims!(panel_axes[1, 2], 0.0, 1.5)
 ylims!(panel_axes[1, 1], -0.8, 1.2)
@@ -99,4 +101,4 @@ ylims!(panel_axes[2, 1], -0.8, 1.2)
 #Legend(fig[1:n_rows, n_cols + 1], legend_elements, legend_labels, "Energy"; framevisible=false)
 rowgap!(fig.layout, 10)
 colgap!(fig.layout, 30)
-save("src/WPI/test_scripts/energy/figures/11262026_EnergyEvolution_α$(α0).png", fig)
+#save("src/WPI/test_scripts/energy/figures/11262026_EnergyEvolution_α$(α0).png", fig)
