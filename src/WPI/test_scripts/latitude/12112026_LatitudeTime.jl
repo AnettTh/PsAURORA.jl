@@ -1,26 +1,31 @@
 using AURORA
+using CairoMakie
 using Dates
 using JLD2
 using Printf
 
-
-file = "data/EnergyTimePosition/2026-12-11_131819.jld2"     # your test file
+# TODO: Adjust to the new file-structure
+file = "data/EnergyTimePosition/2026-12-15_093325.jld2"     # your test file
 data = load(file)
 setup = setup_from_params(data["params"])
 
 # All precipitated combinations
 cases = list_cases(data; outcome=:precipitated)
+
 println("$(length(cases)) precipitated samples")
-for (k, case) in enumerate(cases)
+selected = filter(case -> 6e3 ≤ case.E ≤ 41e3, cases)
+selected = selected[1:min(4, length(selected))]
+
+for (k, case) in enumerate(selected)
     @printf("%3d: E = %5.1f keV, α₀ = %4.1f°, ω = %.2f Ωₑ, Ψ₀ = %3.0f°, φ₀ = %3.0f°, TOF = %.4f s\n",
             k, case.E / 1e3, case.α0, case.ω_frac, rad2deg(case.Ψ0), rad2deg(case.φ0),
             case.TOF)
 end
 
-cs = [build_case(case, setup) for case in cases]
+cs = [build_case(case, setup) for case in selected]
 
 results = []
-for (case, c) in zip(cases, cs)
+for (case, c) in zip(selected, cs)
     result = boris_mover(
         c.particle,
         setup.fieldline,
@@ -34,16 +39,8 @@ end
 
 t_ref = global_time_reference(data)
 
-## Mirrored setup: a northward wave and a southward particle (same energy and angle)
-wave_north = WaveState(setup.modulation, setup.amplitude, setup.plasma, setup.fieldline;
-                       Ψ0=case.Ψ0, wave_direction=1)
-particle_south = ParticleState(case.E, cosd(case.α0), setup.fieldline)      # μ₀ > 0: southward
-
-res_north = point_of_resonance(c.ω, particle_south, setup.fieldline, setup.plasma, wave_north)
-λ_north = rad2deg(res_north.λ)
-
 ## Latitude against time, coloured by energy
-E_keV_cases = [case.E / 1e3 for case in cases]
+E_keV_cases = [case.E / 1e3 for case in selected]
 E_unique = sort(unique(E_keV_cases))
 color_of_energy(E) = my_6_favorite_colors[findfirst(==(E), E_unique)]
 
@@ -64,7 +61,7 @@ for (k, result) in enumerate(results)
     λ = asind.(z ./ sqrt.(x .^ 2 .+ y .^ 2 .+ z .^ 2))
 
     t_mover = result.t[idx]
-    t_common = t_mover .+ (cases[k].TOF - result.t[end]) .- t_ref
+    t_common = t_mover .+ (selected[k].TOF - result.t[end]) .- t_ref
 
     color = color_of_energy(E_keV_cases[k])
     lines!(ax_mover, t_mover, λ; color=color)
@@ -75,4 +72,4 @@ legend_labels = [@sprintf("%.1f keV", E) for E in E_unique]
 axislegend(ax_mover, legend_lines, legend_labels; position=:rb, framevisible=true)
 linkyaxes!(ax_mover, ax_common)
 hideydecorations!(ax_common; grid=false)
-save("src/WPI/test_scripts/latitude/figures/12112026_LatitudeTimeEvolution.png", fig)
+#save("src/WPI/test_scripts/latitude/figures/12112026_LatitudeTimeEvolution.png", fig)
