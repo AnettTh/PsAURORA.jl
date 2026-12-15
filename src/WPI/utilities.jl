@@ -118,17 +118,17 @@ function load_precipitated(file; keep=(:E, :α0), flatten=false)
         end
 
         return (
-            TOF   =reduce(vcat, vec(TOF_out); init=Float64[]),
-            t     =reduce(vcat, vec(t_out); init=Float64[]),
-            E     =reduce(vcat, vec(E_out); init=Float64[]),
-            α0    =reduce(vcat, vec(α0_out); init=Float64[]),
-            ω_frac=reduce(vcat, vec(ω_out); init=Float64[]),
-            Ψ0    =reduce(vcat, vec(Ψ0_out); init=Float64[]),
-            φ0    =reduce(vcat, vec(φ0_out); init=Float64[]),
-            east  =reduce(vcat, vec(east_out); init=Float64[]),
-            north =reduce(vcat, vec(north_out); init=Float64[]),
-            α_FP  =reduce(vcat, vec(α_FP_out); init=Float64[]),
-            FP    =reduce(hcat, vec(FP_out); init=zeros(3, 0)),
+            TOF   = reduce(vcat, vec(TOF_out); init=Float64[]),
+            t     = reduce(vcat, vec(t_out); init=Float64[]),
+            E     = reduce(vcat, vec(E_out); init=Float64[]),
+            α0    = reduce(vcat, vec(α0_out); init=Float64[]),
+            ω_frac= reduce(vcat, vec(ω_out); init=Float64[]),
+            Ψ0    = reduce(vcat, vec(Ψ0_out); init=Float64[]),
+            φ0    = reduce(vcat, vec(φ0_out); init=Float64[]),
+            east  = reduce(vcat, vec(east_out); init=Float64[]),
+            north = reduce(vcat, vec(north_out); init=Float64[]),
+            α_FP  = reduce(vcat, vec(α_FP_out); init=Float64[]),
+            FP    = reduce(hcat, vec(FP_out); init=zeros(3, 0)),
 
             group=group_of_sample,
             keep=keep,
@@ -190,7 +190,7 @@ function list_cases(data; outcome=:precipitated)
 end
 
 function setup_from_params(params)
-    # From the parameters given, recover exact set-up as saved with some file
+    # Make the magnetic field and field line
     conditions = StormConditions(
         DateTime(params.t);
         pdyn=params.pdyn,
@@ -200,7 +200,20 @@ function setup_from_params(params)
     )
     magnetic_field = TsyganenkoMagneticField(conditions)
     fieldline = StationFieldLine(magnetic_field, params.station)
-    plasma = PlasmaState(DentonDensity(fieldline; duct_enhancement=params.duct_enhancement))
+
+    # Get the same density model as in the run
+    if params.denton_density
+        density = DentonDensity(fieldline; duct_enhancement=params.duct_enhancement)
+    else
+        density = FieldDependentDensity(
+            fieldline,
+            params.n_eq;
+            duct_enhancement=params.duct_enhancement
+        )
+    end
+
+    # Make the plasma and the wave parameters
+    plasma = PlasmaState(density)
     modulation = ChirpModulation(plasma, params.chirp_duration)
     amplitude = ConstantAmplitude(params.Bw)
 
