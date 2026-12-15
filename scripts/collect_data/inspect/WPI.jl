@@ -5,7 +5,7 @@ using CairoMakie
 using Printf
 
 ## Load the file
-file = "data/EnergyTimePosition/2026-12-11_082907.jld2"
+file = "data/EnergyTimePosition/2026-12-14_125620.jld2"
 data = load(file)
 
 TOF = data["TOF"]                  # [E, α0, ω, Ψ0, φ0]
@@ -34,7 +34,7 @@ n_precipitated = count(x -> isfinite(x) && x > 0, TOF)
 
 ##---------------------------------------Quick-plot---------------------------------------
 # Which dimension of TOF to colour by: 2 = α₀, 3 = ω, 4 = Ψ₀, 5 = φ₀
-color_by = 2
+color_by = 5
 
 # Values along that dimension, and a label for each
 if color_by == 2
@@ -114,7 +114,7 @@ end
 edge = :west                                     # :west or :east
 for (iα, α0) in enumerate(α0_grid)
     fits = try
-        EdgeFits(file; α_deg=α0, edge=edge)
+        EdgeFits(file; α_deg=α0, edge=edge, degree=3)
     catch err
         @warn "No fit for α₀ = $(α0)°" exception=err
         continue
