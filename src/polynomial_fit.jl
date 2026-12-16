@@ -6,8 +6,8 @@ Struct that stores the values needed for a polynomial fit.
 # Fields
 
 - `c`: Vector that holds the coefficients.
-- `x0`: Smallest energy with precipitating samples in the data.
-- `x1`: Largest energy with precipitating sample in the data.
+- `x0`: Smallest sample in the data.
+- `x1`: Largest sample in the data.
 """
 struct PolynomialFit
     c::Vector{Float64}
@@ -43,22 +43,22 @@ end
 
 
 """
-    polynomial_fit(x, y, degree)
+    polynomial_fit(x, y; degree=2)
 
 Makes curves of some degree for `x` and `y(x)` using the method of least squares.
 
 # Arguments
 
-- `x`: The value that is a function of `y`, here the energy of the particles.
-- `y`: The sampled value, here either onset-time `t0` or east-west-drift `dx`.
+- `x`: The value that is a function of `y`.
+- `y`: The sampled value.
 - `degree`: Decides to which degree the fitted polynomial should be.
 
 # Returns
 
 - A struct `PolynomialFit` containing necessary information to make the fitted curves.
 """
-function polynomial_fit(x, y, degree)
-    # Filter to use only values for particles precipitating.
+function polynomial_fit(x, y; degree=2)
+    # Filter to use only finitie value
     ok_y = isfinite.(y)
     x_ok = x[ok_y]
     y_ok = y[ok_y]
