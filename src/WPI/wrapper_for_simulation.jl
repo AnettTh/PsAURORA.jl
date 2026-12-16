@@ -16,7 +16,6 @@ function run_wave_particle_interaction(
     n=1,
     notes="",
     denton_density=true,
-    n_eq=7e6,
 )
 
     # Name file and specify folder
@@ -47,9 +46,18 @@ function run_wave_particle_interaction(
     fieldline = StationFieldLine(magnetic_field, station)
 
     if denton_density
-        density = DentonDensity(fieldline; duct_enhancement=duct_enhancement)
+        density = DentonDensity(
+            fieldline;
+            duct_enhancement=duct_enhancement,
+            extrapolated=false,
+        )
     else
-        density = FieldDependentDensity(fieldline, n_eq; duct_enhancement=duct_enhancement)
+        density = HybridDensity(
+            fieldline,
+            condition,
+            LTPReference(station);
+            duct_enhancement=duct_enhancement
+        )
     end
 
     plasma = PlasmaState(density)
@@ -126,7 +134,6 @@ function run_wave_particle_interaction(
         chirp_duration   = modulation.t_duration,
         Bw               = amplitude.Bw,
         denton_density   = denton_density,
-        n_eq             = denton_density ? NaN : n_eq,
 
         notes = "Additional information:\n" *
                 "├── TOF [s]: NaN = no resonance, 0.0 = bounced, inf = timed out," *
@@ -137,8 +144,13 @@ function run_wave_particle_interaction(
                 "└── " * notes
     )
 
-    ## Save result
-    jldsave(outfile; E_grid, α0_grid, ω_fracs, Ψ0_grid, φ0_grid, TOF, FP, α_FP, params)
+    # NOTE: TEMPORARILY SAVING THE density profile as well, to double-check what it is using
+    n_e_profile = plasma.n_e
+    r_profile = fieldline.rs
+
+    # Save result
+    jldsave(outfile; E_grid, α0_grid, ω_fracs, Ψ0_grid, φ0_grid, TOF, FP, α_FP, params,
+        n_e_profile, r_profile)
 
     # Count precipitations
     n_total = length(TOF)
