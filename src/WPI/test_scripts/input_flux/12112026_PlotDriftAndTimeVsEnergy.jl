@@ -32,8 +32,8 @@ E = reduce(vcat, precipitated.E[kept_E, iα]; init=Float64[]) ./ 1e3
 
 ## Polynomial fits (the same function EdgeFits uses)
 degree = 2
-dx_fit = AURORA.polynomial_fit(E_keV, dx_med, degree)
-tmin_fit = AURORA.polynomial_fit(E_keV, t_min, degree)
+dx_fit = AURORA.polynomial_fit(E_keV, dx_med; degree=degree)
+tmin_fit = AURORA.polynomial_fit(E_keV, t_min; degree=degree)
 
 # Evaluate the fits only over the energies they were made from
 E_fit = range(tmin_fit.x0, tmin_fit.x1, length=200)
