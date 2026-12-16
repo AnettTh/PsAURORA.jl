@@ -67,12 +67,16 @@ export gyro_frequency, larmor_radius, gyrocenter
 export losscone_angle, pitch_angle
 export quarter_bounceperiod, average_driftvelocity, total_drift
 
+
+include("polynomial_fit.jl")
+export PolynomialFit, polynomial_fit
+
 include("WPI/denton_density.jl")
-export ne_denton, denton_density_model, LocalPolynomialFit
+export ne_denton, denton_density_model
 
 include("WPI/make_density.jl")
-export AbstractDensityModel, FieldDependentDensity, DentonDensity
-export electron_density
+export AbstractDensityModel, FieldDependentDensity, DentonDensity, HybridDensity
+export electron_density, IRI_density
 
 include("WPI/analytical_results.jl")
 export minimal_resonance_energy
