@@ -9,7 +9,7 @@ magnetic_field = TsyganenkoMagneticField(conditions)
 fieldline = StationFieldLine(magnetic_field, ref.location)
 
 ## Density along the field line from both models
-denton = DentonDensity(fieldline)
+denton = DentonDensity(fieldline; extrapolated=true)
 n_e_denton = PlasmaState(denton).n_e                           # [m⁻³]
 
 n_eq = electron_density(denton, fieldline.position_eq)         # same equatorial density
@@ -61,4 +61,4 @@ hidexdecorations!(axes[1]; grid=false)
 # One colorbar for both panels
 Colorbar(fig[1:2, 2]; colormap=:turbo, limits=clims, label="log₁₀(nₑ) [m⁻³]")
 
-save("src/WPI/test_scripts/density/figures/12142026_DentonVsB2.png", fig)
+#save("src/WPI/test_scripts/density/figures/12142026_DentonVsB2.png", fig)
