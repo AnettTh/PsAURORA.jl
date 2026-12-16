@@ -71,7 +71,7 @@ include("WPI/denton_density.jl")
 export ne_denton, denton_density_model, LocalPolynomialFit
 
 include("WPI/make_density.jl")
-export AbstractDensityModel, FieldDependentDensity, DentonDensity, IriDensity
+export AbstractDensityModel, FieldDependentDensity, DentonDensity
 export electron_density
 
 include("WPI/analytical_results.jl")
