@@ -5,7 +5,7 @@ using CairoMakie
 using Printf
 
 ## Load the file
-file = "data/EnergyTimePosition/2026-12-14_125620.jld2"
+file = "data/EnergyTimePosition/2026-12-16_121706.jld2"
 data = load(file)
 
 TOF = data["TOF"]                  # [E, α0, ω, Ψ0, φ0]
@@ -34,7 +34,7 @@ n_precipitated = count(x -> isfinite(x) && x > 0, TOF)
 
 ##---------------------------------------Quick-plot---------------------------------------
 # Which dimension of TOF to colour by: 2 = α₀, 3 = ω, 4 = Ψ₀, 5 = φ₀
-color_by = 5
+color_by = 2
 
 # Values along that dimension, and a label for each
 if color_by == 2
@@ -126,8 +126,8 @@ for (iα, α0) in enumerate(α0_grid)
     # Same colour as the scatter when colouring by α₀, otherwise black
     line_color = color_by == 2 ? group_colors[iα] : :black
 
-    lines!(ax_t, fits.t0_fit.(E_fit), E_fit; color=line_color, linewidth=2)
-    lines!(ax_x, fits.dx_fit.(E_fit), E_fit; color=line_color, linewidth=2)
+    lines!(ax_t, fits.t0_fit.(E_fit), E_fit; color=line_color, linewidth=1)
+    lines!(ax_x, fits.dx_fit.(E_fit), E_fit; color=line_color, linewidth=1)
 end
 
 linkyaxes!(ax_t, ax_x)
