@@ -21,34 +21,27 @@ n_e0_vals = [530. , 380. , 230. , 140. , 83. , 39. , 15. , 7.7]     # [cm⁻³]
 α_vals    = [  0.2,   0.4,   0.8,   0.9,  0.8,  1.3,  2.1, 1.6]
 L_α_vals  = [  8.1,   5.9,   4.8,   5.2,  6.4,  5.5,  4.8, 6.1]     # Scale length
 
-struct LocalPolynomialFit
-    c::Vector{Float64}
-    x_min::Float64
-    x_max::Float64
-end
-
-function (fit::LocalPolynomialFit)(x)
-    x_scaled = 2 * (x - fit.x_min) / (fit.x_max - fit.x_min) - 1
-    y = 0.0
-    for j in eachindex(fit.c)
-        y += fit.c[j] * x_scaled^(j - 1)
-    end
-    return y
-end
-
 # Fits to the Denton table (log₁₀ nₑ₀ in cm⁻³, and α)
-#const DENTON_LOG_N_FIT = LocalPolynomialFit([c0, c1, c2], 3.5, 7.8)
-#const DENTON_α_FIT = LocalPolynomialFit([c0, c1], 3.5, 7.8)
-#
+const DENTON_LOG_N_FIT = polynomial_fit(L_centers, log10.(n_e0_vals); degree=2)
+const DENTON_α_FIT = polynomial_fit(L_centers, α_vals; degree=2)
+
+
 """
-    denton_density_model(position::Cartesian, R_max, L_Denton_bin; SI::Bool=true)
+    denton_density_model(
+    position::Cartesian,
+    R_max,
+    L_Denton_bin;
+    extrapolated::Bool=false,
+    SI::Bool=true,
+)
 
 Compute density along a fieldline, given some initial position.
 
-The model is implemented as described by Denton 2002. The initial position is given either
-in spherical coordinates `L, λ, ϕ` or Cartesian coordinates `x, y, z` and a precomputed
-maximum radial distance `R_max` is found by evaluating the magnetic field model. The density
-is by default returned in SI units [m⁻³], but can also be given in #/cc [cm⁻³].
+The model is implemented as described by Denton 2002. The initial position is given in
+Cartesian coordinates `x, y, z` and a precomputed maximum radial distance `R_max` is found
+by evaluating the magnetic field model. If the maximum distance is beyond the validity of
+the model, it is extarpolated if `extrapolated` is `true`, else an error is thrown. The
+density is by default returned in SI units [m⁻³], but can also be given in #/cc [cm⁻³].
 
 # Agurments
 
@@ -60,6 +53,7 @@ is by default returned in SI units [m⁻³], but can also be given in #/cc [cm�
 
 # Keyword Arguments
 
+- `extarpolated`: Decides if distances above the model limit is extrapolated or unvalid.
 - `SI`: Return density in SI units or #/cc, default is `true`.
 
 # Returns
@@ -76,8 +70,8 @@ function denton_density_model(
     position::Cartesian,
     R_max,
     L_Denton_bin;
+    extrapolated::Bool=false,
     SI::Bool=true,
-    extrapolated::Bool=false
 )
 
     is_inside = L_edges[1] ≤ L_Denton_bin ≤ L_edges[end]
@@ -91,7 +85,6 @@ function denton_density_model(
     # Find current radius
     R  = @. sqrt(position.x^2 + position.y^2 + position.z^2)
 
-    # Find correct bin
     if is_inside
         # Find correct bin
         i = clamp(searchsortedfirst(L_edges, L_Denton_bin) - 1, 1, length(n_e0_vals))
@@ -102,7 +95,7 @@ function denton_density_model(
         α = DENTON_α_FIT(L_Denton_bin)
     end
 
-    # Store and return value based on the bin
+    # Convert units and return
     n_e0 = SI ? n_e0_cm3 * 1e6 : n_e0_cm3
 
     return n_e0 * (R_max / R)^α
