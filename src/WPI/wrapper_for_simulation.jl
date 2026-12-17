@@ -54,8 +54,7 @@ function run_wave_particle_interaction(
     else
         density = HybridDensity(
             fieldline,
-            condition,
-            LTPReference(station);
+            condition;
             duct_enhancement=duct_enhancement
         )
     end

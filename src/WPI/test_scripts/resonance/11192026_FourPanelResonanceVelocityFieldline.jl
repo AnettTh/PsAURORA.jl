@@ -4,17 +4,29 @@ using Dates
 
 ## Field, station line, particle and plasma
 t = DateTime("2020-12-21T02:00:00")
-station = :sodankyla
+ref = LTPReference(:sodankyla)
+conditions = StormConditions(t, pdyn=2.0, dst=-28.0, byimf=0.0, bzimf=2.0)
 
-magnetic_field = TsyganenkoMagneticField(t; pdyn=2.0, dst=-28.0, byimf=0.0, bzimf=5.0)
-fieldline = StationFieldLine(magnetic_field, LTPReference(station), t)
+magnetic_field = TsyganenkoMagneticField(conditions)
+fieldline = StationFieldLine(magnetic_field, ref.location)
 
 E_eV = 30e3
 α0   = 0.5
 μ0   = -cos(deg2rad(α0))
-particle = ParticleState(E_eV, μ0, fieldline; relativistic=true)
+particle = ParticleState(E_eV, μ0, fieldline)
 
-density = DentonDensity(fieldline)
+## Hybrid density
+#density = HybridDensity(fieldline, conditions, ref)
+
+## Denton density
+#density = DentonDensity(fieldline; extrapolated=true)
+
+## B²-density
+#denton_density = DentonDensity(fieldline; extrapolated=true)
+#n_eq = denton_density(Cartesian(denton_density.R_max, 0.0, 0.0))
+#n_eq_fieldline = PlasmaState(denton_density).n_e[fieldline.i_eq]
+#density = FieldDependentDensity(fieldline, n_eq_fieldline)
+
 plasma  = PlasmaState(fieldline, density)
 
 ## Frequencies, one per panel
@@ -102,7 +114,7 @@ Colorbar(fig[1:n_rows, n_cols + 1];
 
 ## Parameters shared by all panels, in the title row
 Label(fig[0, 1:n_cols + 1],
-    "Resonance velocity for $(station) field line at $t   " *
+    "Resonance velocity for $(ref.location) field line at $t   " *
     "(n = $n, θ = $(round(rad2deg(θ), digits=1))°)";
     fontsize=15, font=:bold, tellwidth=false)
 

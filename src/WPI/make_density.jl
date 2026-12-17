@@ -32,8 +32,7 @@ Density model where nₑ ∝ B², i.e. has a constant ratio ωₚₑ / Ωₑ alo
 )
     FieldDependentDensity(
     fieldline::AbstractFieldLine,
-    conditions::StormConditions,
-    ref::LTPReference;
+    conditions::StormConditions;
     iri_height=85:1:1000,
     duct_enhancement::Float64=0.0,
 )
@@ -64,20 +63,18 @@ end
 
 function FieldDependentDensity(
     fieldline::AbstractFieldLine,
-    conditions::StormConditions,
-    ref::LTPReference;
+    conditions::StormConditions;
     iri_height=85:1:1000,
     duct_enhancement::Float64=0.0,
 )
-    n_eq = n_eq_from_iri(fieldline, conditions, ref; iri_height=iri_height)
+    n_eq = n_eq_from_iri(fieldline, conditions; iri_height=iri_height)
     return FieldDependentDensity(fieldline, n_eq; duct_enhancement=duct_enhancement)
 end
 
 """
     n_eq_from_iri(
     fieldline::AbstractFieldLine,
-    conditions::StormConditions,
-    ref::LTPReference;
+    conditions::StormConditions;
     iri_height=85:1:1000
 )
 
@@ -87,12 +84,11 @@ Gets equatorial density from IRI assuming that `nₑ∝B²`.
 """
 function n_eq_from_iri(
     fieldline::AbstractFieldLine,
-    conditions::StormConditions,
-    ref::LTPReference;
+    conditions::StormConditions;
     iri_height=85:1:1000
 )
     # Get density and height at top of the IRI profile
-    iri = IRI_density(conditions, ref; height=iri_height)
+    iri = IRI_density(conditions, fieldline.ref; height=iri_height)
     has_data = iri.n_e .> 0
     if !any(has_data)
         error("IRI returned no valid densities for heights $(iri_height)")
@@ -278,13 +274,12 @@ end
 
 function HybridDensity(
     fieldline::AbstractFieldLine,
-    conditions::StormConditions,
-    ref::LTPReference;
+    conditions::StormConditions;
     duct_enhancement::Float64=0.0
 )
     # Find nₑ(h) using IRI
     iri_height = 85:1:Int(z_ionosphere / 1e3)
-    iri = IRI_density(conditions, ref; height=iri_height)
+    iri = IRI_density(conditions, fieldline.ref; height=iri_height)
     has_data = iri.n_e .> 0
     if !any(has_data)
         error("There is no valid density in the IRI model for hieghts $(iri_height) km")

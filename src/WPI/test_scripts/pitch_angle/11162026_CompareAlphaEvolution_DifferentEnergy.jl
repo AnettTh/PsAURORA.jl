@@ -5,26 +5,14 @@ using Dates
 
 ## Define configuration
 duct_enhancement = 0.0
-station = :sodankyla
-
-## Define magnetic field
+ref = LTPReference(:sodankyla)
 t = DateTime("2020-12-21T02:00:00")
-pdyn = 2.0
-dst = -28.0
-byimf = 0.0
-bzimf = 2.0
-
-tsyg = TsyganenkoMagneticField(
-    t;
-    pdyn=pdyn,
-    dst=dst,
-    byimf=byimf,
-    bzimf=bzimf
-)
+conditions = StormConditions(t; pdyn=2.0, dst=-28.0, byimf=0.0, bzimf=2.0)
+## Define magnetic field
+tsyg = TsyganenkoMagneticField(conditions)
 dipole = DipoleMagneticField()
 
 ## Define the stations fieldline
-ref = LTPReference(station)
 fieldline_tsyg = StationFieldLine(tsyg, ref, t)
 fieldline_dipole = StationFieldLine(dipole, ref, t)
 
@@ -37,8 +25,10 @@ particles_tsyg = [ParticleState(E, μ0, fieldline_tsyg) for E in E_grid]
 particles_dipole = [ParticleState(E, μ0, fieldline_dipole) for E in E_grid]
 
 ## Define the plasmas
-density_tsyg = DentonDensity(fieldline_tsyg)
-density_dipole = DentonDensity(fieldline_dipole)
+denton_density = DentonDensity(fieldline_tsyg; extrapolated=true)
+n_eq_fieldline = PlasmaState(denton_density).n_e[fieldline_tsyg.i_eq]
+density_tsyg = FieldDependentDensity(fieldline_tsyg, n_eq_fieldline)
+density_dipole = FieldDependentDensity(fieldline_dipole, n_eq_fieldline)
 
 plasma_tsyg = PlasmaState(fieldline_tsyg, density_tsyg)
 plasma_dipole = PlasmaState(fieldline_dipole, density_dipole)
@@ -94,7 +84,7 @@ end
 ## Pitch-angle plot
 fig = Figure(size=(900, 600)) #1200, 450))
 
-Label(fig[0, :], "Pitch-angle evolution for $(station) at $(t)";
+Label(fig[0, :], "Pitch-angle evolution for $(ref.location) at $(t)";
     fontsize  = 18,
     font      = :bold,
     tellwidth = false,

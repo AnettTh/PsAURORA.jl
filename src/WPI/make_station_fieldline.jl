@@ -15,6 +15,7 @@ northern footpoint, and `equator` is defined as the point of lowest magnetic fie
 # Fields
 
 - `magnetic_field`: Magnetic field model used.
+- `ref`: Position on Earth used as reference to construct the field line.
 - `xs`: The x-positions along the line.
 - `ys`: The y-positions along the line.
 - `zs`: The z-positions along the line.
@@ -56,6 +57,7 @@ Returns the struct containing all information about the stations field line.
 """
 struct StationFieldLine{F<:AbstractMagneticField} <: AbstractFieldLine
     magnetic_field::F
+    ref::LTPReference
 
     xs::Vector{Float64}
     ys::Vector{Float64}
@@ -126,6 +128,7 @@ function StationFieldLine(
 
     return StationFieldLine(
         magnetic_field,
+        ref,
 
         xs,
         ys,
