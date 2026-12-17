@@ -3,18 +3,17 @@ using Dates
 
 ## Make storage for the data, name file with some characteristic, or add to notes!
 timestamp = Dates.format(now(), "yyyy-mm-dd_HHMMSS")
-outfile = "data/EnergyTimePosition/$(timestamp)_DENTON_EXTRAPOLATED.jld2"
-notes = "Comparing the current version of the Denton- and hybrid model for density, to
-         figure out if the hybrid one is a better. This is the same run, but with the
-         extrapolated version of the Denton density model."
+outfile = "data/EnergyTimePosition/$(timestamp).jld2"
+notes = "Full run using the hybrid density model, to evaluate how much the data actually " *
+        "changes the other results."
 
 
 ## Grids with TOF(E, μ0, ω, Ψ0)
-E_grid = 10 .^ range(log10(7e3), log10(40e3), length=50)
+E_grid = 10 .^ range(log10(7e3), log10(50e3), length=100)
 α0_grid = [1.5, 3.0]
-ω_fracs = range(0.1, 0.5, length=10)
-Ψ0_grid = range(0, 2π, length=7)[1:end-1]
-φ0_grid = range(0, 2π, length=7)[1:end-1]
+ω_fracs = range(0.1, 0.5, length=5)
+Ψ0_grid = range(0, 2π, length=9)[1:end-1]
+φ0_grid = range(0, 2π, length=9)[1:end-1]
 
 ## Define the storm conditions
 t = DateTime("2020-12-21T02:00:00")
@@ -36,5 +35,5 @@ run_wave_particle_interaction(
     Bw=100e-12,
     n=1,
     notes=notes,
-    denton_density=true,
+    denton_density=false,
 )
