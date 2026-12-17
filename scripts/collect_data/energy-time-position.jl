@@ -3,10 +3,10 @@ using Dates
 
 ## Make storage for the data, name file with some characteristic, or add to notes!
 timestamp = Dates.format(now(), "yyyy-mm-dd_HHMMSS")
-outfile1 = "data/EnergyTimePosition/$(timestamp)_HYBRID.jld2"
-outfile2 = "data/EnergyTimePosition/$(timestamp)_DENTON.jld2"
+outfile = "data/EnergyTimePosition/$(timestamp)_DENTON_EXTRAPOLATED.jld2"
 notes = "Comparing the current version of the Denton- and hybrid model for density, to
-         figure out if the hybrid one is a better solution."
+         figure out if the hybrid one is a better. This is the same run, but with the
+         extrapolated version of the Denton density model."
 
 
 ## Grids with TOF(E, μ0, ω, Ψ0)
@@ -23,24 +23,7 @@ station = :sodankyla
 
 ## Define the other variables
 run_wave_particle_interaction(
-    outfile1;
-    E=E_grid,
-    α0=α0_grid,
-    ω_frac=ω_fracs,
-    Ψ0=Ψ0_grid,
-    φ0=φ0_grid,
-    condition=condition,
-    station=station,
-    duct_enhancement=0.0,
-    chirp_duration=0.2,
-    Bw=100e-12,
-    n=1,
-    notes=notes,
-    denton_density=false,
-)
-
-run_wave_particle_interaction(
-    outfile2;
+    outfile;
     E=E_grid,
     α0=α0_grid,
     ω_frac=ω_fracs,

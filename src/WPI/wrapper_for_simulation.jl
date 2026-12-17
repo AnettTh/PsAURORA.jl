@@ -49,7 +49,7 @@ function run_wave_particle_interaction(
         density = DentonDensity(
             fieldline;
             duct_enhancement=duct_enhancement,
-            extrapolated=false,
+            extrapolated=true,
         )
     else
         density = HybridDensity(

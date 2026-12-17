@@ -5,7 +5,7 @@ using CairoMakie
 using Printf
 
 ## Load the file
-file = "data/EnergyTimePosition/2026-12-16_121706.jld2"
+file = "data/EnergyTimePosition/2026-12-16_124511_DENTON.jld2"
 data = load(file)
 
 TOF = data["TOF"]                  # [E, α0, ω, Ψ0, φ0]
